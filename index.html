@@ -139,6 +139,7 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .ylegend button { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--lq-rule); border-radius: var(--cds-radius); background: var(--lq-paper); color: var(--lq-ink); cursor: pointer; }
 .lq .ylegend button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
 .lq .ylegend i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: 3px; }
+.lq .fig svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 </style>
 
 <div class="lq">
@@ -542,6 +543,10 @@ dash.calc('gsec_upcoming', {
 document.querySelectorAll('[data-win]').forEach((b) => {
   b.addEventListener('click', () => dash.setParams({ window: b.dataset.win === 'all' ? null : b.dataset.win }));
 });
+document.addEventListener('click', (ev) => {
+  if (ev.target.closest && ev.target.closest('.fig svg')) return;
+  document.querySelectorAll('.lq .fig .tip').forEach((t) => { t.hidden = true; });
+});
 document.querySelectorAll('[data-tab]').forEach((b) => {
   b.addEventListener('click', () => dash.setParams({ tab: b.dataset.tab === 'liq' ? null : b.dataset.tab }));
 });
@@ -611,7 +616,11 @@ function hoverTips(el, sel, linesOf, xOf, W) {
     if (mid > b.width / 2) { t.style.right = Math.max(0, b.right - r.left + 4) + 'px'; } else { t.style.left = Math.max(0, r.right - b.left + 4) + 'px'; }
     t.style.top = '8px';
     el.append(t);
-    d3.select(this).on('pointerenter', () => { t.hidden = false; }).on('pointerleave', () => { t.hidden = true; });
+    const show = () => { el.querySelectorAll('.tip').forEach((o) => { o.hidden = o !== t; }); };
+    d3.select(this).style('cursor', 'pointer')
+      .on('pointerenter', (ev) => { if (ev.pointerType === 'mouse') show(); })
+      .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse') t.hidden = true; })
+      .on('click', (ev) => { ev.stopPropagation(); if (t.hidden) show(); else t.hidden = true; });
   });
 }
 function dateTicks(x, data, W) {
@@ -850,5 +859,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 02:57 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 03:10 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
