@@ -73,9 +73,9 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .two:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 /* ---------- institutional theme: navy and slate, restrained accents ---------- */
 .lq {
-  --lq-navy: #0B2545; --lq-navy-2: #13315C; --lq-ink: #1B2A3A; --lq-muted: #5B6B7C; --lq-rule: #D8DEE6;
-  --lq-page: #F4F6F9; --lq-paper: #FFFFFF; --lq-accent: #B08D57; --lq-series: #3E6A9E; --lq-series-2: #A9B7C6; --lq-net: #13315C; --lq-c1: #0B2545; --lq-c2: #3E6A9E; --lq-c3: #B08D57; --lq-c4: #2F7D6D; --lq-c5: #8C4B6E; --lq-c6: #7A8899;
-  --color-ok: #2F7D6D; --color-bad: #A4373A; --color-fg: var(--lq-ink); --color-fg-muted: var(--lq-muted);
+  --lq-navy: #0A2240; --lq-navy-2: #12355F; --lq-ink: #1D2733; --lq-muted: #5E6A77; --lq-rule: #D9DEE4;
+  --lq-page: #F5F6F8; --lq-paper: #FFFFFF; --lq-accent: #A8885A; --lq-series: #2F6BAD; --lq-series-2: #B9C3CE; --lq-net: #0A2240; --lq-c1: #0A2240; --lq-c2: #2F6BAD; --lq-c3: #A8885A; --lq-c4: #7F8C99; --lq-c5: #8DB3DC; --lq-c6: #6B5236;
+  --color-ok: #2F6BAD; --color-bad: #9C7448; --color-fg: var(--lq-ink); --color-fg-muted: var(--lq-muted);
   --color-panel: var(--lq-paper); --color-border-line: var(--lq-rule); --cds-chart-muted: var(--lq-series-2);
   --cds-chart-grid: #E9EDF2; --cds-chart-axis: #9AA7B5; --cds-text-secondary: var(--lq-muted);
   --cds-radius: 2px;
@@ -83,15 +83,15 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .lq {
-    --lq-navy: #0A1A30; --lq-navy-2: #12284A; --lq-ink: #E4E9F0; --lq-muted: #9EABBA; --lq-rule: #26364D;
-    --lq-page: #0D1522; --lq-paper: #131F31; --lq-accent: #C9A86E; --lq-series: #7EA6D6; --lq-series-2: #4A5C73; --lq-net: #D3DCE7; --lq-c1: #D3DCE7; --lq-c2: #7EA6D6; --lq-c3: #C9A86E; --lq-c4: #4DB39B; --lq-c5: #C98BAE; --lq-c6: #8F9DAE;
-    --color-ok: #4DB39B; --color-bad: #E07B7D; --cds-chart-grid: #1E2C40; --cds-chart-axis: #5E6E82;
+    --lq-navy: #081A31; --lq-navy-2: #10294B; --lq-ink: #E5EAF0; --lq-muted: #9FABB8; --lq-rule: #26364D;
+    --lq-page: #0C1420; --lq-paper: #121D2D; --lq-accent: #C8A877; --lq-series: #6FA0D8; --lq-series-2: #4B5B6E; --lq-net: #D6DEE8; --lq-c1: #D6DEE8; --lq-c2: #6FA0D8; --lq-c3: #C8A877; --lq-c4: #8E9BA8; --lq-c5: #A9C8EA; --lq-c6: #A68763;
+    --color-ok: #6FA0D8; --color-bad: #C8A877; --cds-chart-grid: #1E2C40; --cds-chart-axis: #5E6E82;
   }
 }
 :root[data-theme="dark"] .lq {
-  --lq-navy: #0A1A30; --lq-navy-2: #12284A; --lq-ink: #E4E9F0; --lq-muted: #9EABBA; --lq-rule: #26364D;
-  --lq-page: #0D1522; --lq-paper: #131F31; --lq-accent: #C9A86E; --lq-series: #7EA6D6; --lq-series-2: #4A5C73; --lq-net: #D3DCE7; --lq-c1: #D3DCE7; --lq-c2: #7EA6D6; --lq-c3: #C9A86E; --lq-c4: #4DB39B; --lq-c5: #C98BAE; --lq-c6: #8F9DAE;
-  --color-ok: #4DB39B; --color-bad: #E07B7D; --cds-chart-grid: #1E2C40; --cds-chart-axis: #5E6E82;
+  --lq-navy: #081A31; --lq-navy-2: #10294B; --lq-ink: #E5EAF0; --lq-muted: #9FABB8; --lq-rule: #26364D;
+  --lq-page: #0C1420; --lq-paper: #121D2D; --lq-accent: #C8A877; --lq-series: #6FA0D8; --lq-series-2: #4B5B6E; --lq-net: #D6DEE8; --lq-c1: #D6DEE8; --lq-c2: #6FA0D8; --lq-c3: #C8A877; --lq-c4: #8E9BA8; --lq-c5: #A9C8EA; --lq-c6: #A68763;
+  --color-ok: #6FA0D8; --color-bad: #C8A877; --cds-chart-grid: #1E2C40; --cds-chart-axis: #5E6E82;
 }
 .lq > .head { background: var(--lq-navy); color: #fff; padding: 28px 28px 24px; border-bottom: 3px solid var(--lq-accent); align-items: end; }
 .lq > .head h1 { color: #fff; font-size: clamp(26px, 3.6vw, 38px); }
@@ -140,6 +140,11 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .ylegend button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
 .lq .ylegend i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: 3px; }
 .lq .fig svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.lq, .lq button, .lq input, .lq select, .lq table, .lq .fig text { font-family: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", sans-serif; }
+.lq { --font-anthropic-sans: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; --font-anthropic-serif: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; }
+.lq h1 { font-family: "Trebuchet MS", "Lucida Grande", sans-serif; font-weight: 400; letter-spacing: 0; }
+:root { --font-anthropic-sans: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; --font-anthropic-serif: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; }
+html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th, .lq td, .lq b, .lq strong { font-family: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", sans-serif !important; font-weight: 400 !important; font-style: normal; }
 </style>
 
 <div class="lq">
@@ -859,5 +864,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 03:10 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 03:18 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
