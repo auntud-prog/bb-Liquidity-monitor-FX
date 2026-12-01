@@ -52,6 +52,8 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 @media (max-width: 860px) { .lq .two { grid-template-columns: minmax(0, 1fr); } }
 .lq .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 8px 10px; font-size: 13px; line-height: 1.4; white-space: nowrap; z-index: 5; }
 .lq .tip[hidden] { display: none; }
+.lq .tip { max-width: 100%; box-sizing: border-box; }
+.lq .tip > div { white-space: normal; }
 .lq .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
 .lq .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .lq .scroll { overflow-x: auto; max-height: 460px; overflow-y: auto; }
@@ -712,7 +714,10 @@ dash.draw('daily', (el) => {
   if (on('inj') || on('abs')) svg.append('text').attr('x', m.l).attr('y', 10).text('Daily net');
   if (on('cum')) svg.append('text').attr('x', W).attr('y', 4).attr('text-anchor', 'end').text('Cumulative');
   svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.date) - x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => { const sh = dash.params().show || 'both'; return [LQ.day(LQ.parse(d.date)), `Net ${LQ.sfmt(d.net)}`, ...(sh === 'both' ? [`  OMO ${LQ.sfmt(d.net_omo)}`, `  T-Bills/T-Bonds ${LQ.sfmt(d.net_gsec)}`] : []), `Cumulative ${LQ.sfmt(d.cum)}`]; }));
+    .call((sel) => { const rs = dash.data('rows'); const sh = dash.params().show || 'both'; const isG = (r) => r.family === 'T-Bills' || r.family === 'T-Bonds';
+      const byDate = d3.group((rs.status === 'ok' ? rs.data : []).filter((r) => sh === 'both' || (sh === 'gsec') === isG(r)), (r) => r.date);
+      const inst = (d) => (byDate.get(d.date) || []).filter((r) => r.offered || r.maturity).sort((a, b) => Math.abs(b.net) - Math.abs(a.net)).map((r) => `  ${r.instrument}: offered ${LQ.sfmt(r.offered)}, maturity ${LQ.sfmt(r.maturity)}, net ${LQ.sfmt(r.net)}`);
+      hoverTips(el, sel, (d) => { const ls = inst(d); return [LQ.day(LQ.parse(d.date)), `Net ${LQ.sfmt(d.net)}`, ...(sh === 'both' ? [`  OMO ${LQ.sfmt(d.net_omo)}`, `  T-Bills/T-Bonds ${LQ.sfmt(d.net_gsec)}`] : []), `Cumulative ${LQ.sfmt(d.cum)}`, ...(ls.length ? ['By instrument (Tk crore):', ...ls] : [])]; }); });
 });
 
 dash.draw('families', (el) => {
@@ -953,5 +958,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of Bangladesh Money Market Liquidity, built 01 Dec 2026, 13:41 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of Bangladesh Money Market Liquidity, built 01 Dec 2026, 16:40 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
