@@ -142,6 +142,9 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .fig svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .lq, .lq button, .lq input, .lq select, .lq table, .lq .fig text { font-family: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", sans-serif; }
 .lq { --font-anthropic-sans: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; --font-anthropic-serif: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; }
+.lq #instrument .inst-cm-key { display: none; }
+.lq #instrument.inst-cm .inst-cm-key { display: flex; }
+.lq #instrument.inst-cm .inst-omo-key { display: none; }
 .lq h1 { font-family: "Trebuchet MS", "Lucida Grande", sans-serif; font-weight: 400; letter-spacing: 0; }
 :root { --font-anthropic-sans: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; --font-anthropic-serif: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; }
 html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th, .lq td, .lq b, .lq strong { font-family: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", sans-serif !important; font-weight: 400 !important; font-style: normal; }
@@ -261,12 +264,13 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
     <div class="head">
       <div>
         <h2>Instrument history</h2>
-        <p class="note">Offered / issued amount (up), maturities (down) and net (dot) for one instrument.</p>
+        <p class="note">Offered / issued amount (up), maturities (down) and net (dot) for one instrument. Pick "Call money (overnight)" for the daily overnight call money amount with its average and all-tenor weighted average rates.</p>
       </div>
       <select class="dash-select" data-draw="inst-pick" aria-label="Instrument"></select>
     </div>
     <div class="fig short" data-draw="inst" data-source="rows"></div>
-    <div class="legend"><span><i data-draw="offkey"></i>Offered / issued</span><span><i style="background:var(--cds-chart-muted)"></i>Maturity</span><span><i style="background:var(--color-fg);border-radius:50%"></i>Net</span></div>
+    <div class="legend inst-omo-key"><span><i data-draw="offkey"></i>Offered / issued</span><span><i style="background:var(--cds-chart-muted)"></i>Maturity</span><span><i style="background:var(--color-fg);border-radius:50%"></i>Net</span></div>
+    <div class="legend inst-cm-key"><span><i style="background:var(--lq-series)"></i>Overnight amount (Tk crore, left)</span><span><i style="background:var(--lq-c1);height:3px"></i>Overnight rate (%, right)</span><span><i style="background:var(--lq-c3);height:3px"></i>Weighted average rate, all tenors (%, right)</span></div>
   </section>
 
   <section class="card" id="history-table">
@@ -324,6 +328,7 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
 <script>
 // ---------- shared helpers on window ----------
 window.LQ = {
+  CM_INST: 'Call money (overnight)',
   tenorDays(n) { const m = String(n).match(/(\d+)-(Day|Year)/); return m ? (m[2] === 'Day' ? +m[1] : +m[1] * 365) : 99999; },
   w(el) { return el.clientWidth || (document.querySelector('#daily-chart .fig') || {}).clientWidth || (document.querySelector('.lq').clientWidth - 46); },
   ycol(i) { return `var(--lq-c${(i % 6) + 1})`; },
@@ -354,13 +359,14 @@ window.LQ = {
 // ---------- calcs ----------
 dash.calc('rows', {
   title: 'All instrument rows',
-  description: 'OMO press-release rows and T-Bill/T-Bond auction flows up to the latest OMO date: sale value paid at issue (minus) and T-Bill face value repaid at maturity (plus).',
+  description: 'OMO press-release rows (BB\u2019s overnight fine-tuning CB Repo shown as CB Repo Overnight) and T-Bill/T-Bond auction flows up to the latest OMO date: sale value paid at issue (minus) and T-Bill face value repaid at maturity (plus).',
   inputs: ['omo_history', 'gsec_flows'],
   fn: (history, gsec) => {
     const num = (v) => (v === null || v === undefined || v === '' ? 0 : Number(v));
     const key = (r) => r.date + '|' + r.instrument;
     const out = new Map();
-    for (const r of history) out.set(key(r), { date: r.date, instrument: r.instrument, family: r.family, offered: num(r.offered), maturity: num(r.maturity), net: num(r.net), source: r.release });
+    const rename = { 'CB Repo (Finetuning) 1-Day': 'CB Repo Overnight' };
+    for (const r of history) out.set(key(r), { date: r.date, instrument: rename[r.instrument] || r.instrument, family: r.family, offered: num(r.offered), maturity: num(r.maturity), net: num(r.net), source: r.release });
     const omoDates = [...out.values()].map((r) => r.date).sort();
     const first = omoDates[0] || '0000', last = omoDates[omoDates.length - 1] || '0000';
     for (const g of gsec) {
@@ -819,17 +825,40 @@ dash.draw('gsecup', (tb) => {
 dash.draw('inst-pick', (sel) => {
   const s = dash.data('rows');
   const names = s.status === 'ok' ? [...d3.rollup(s.data, (v) => d3.sum(v, (r) => Math.abs(r.offered) + Math.abs(r.maturity)), (r) => r.instrument)].sort((a, b) => b[1] - a[1]).map((d) => d[0]) : [];
+  if (names.length) names.push(LQ.CM_INST);
   const cur = dash.params().instrument || names[0] || '';
   sel.replaceChildren(...names.map((n) => new Option(n, n)));
   sel.value = cur;
   sel.onchange = () => dash.setParams({ instrument: sel.value });
 });
 
+function drawInstCallMoney(el, days) {
+  const cm = dash.data('callmoney'); el.replaceChildren(); if (cm.status !== 'ok') return failed(el, cm);
+  const n = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
+  const by = new Map(cm.data.map((r) => [r.date, { amt: n(r.on_amount), rate: n(r.on_avg), wavg: n(r.all_wavg), all: n(r.all_amount) }]));
+  const data = days.map((d) => ({ date: d.date, ...(by.get(d.date) || { amt: null, rate: null, wavg: null, all: null }) }));
+  const W = LQ.w(el), H = 260, m = { t: 10, r: 46, b: 28, l: 56 };
+  const x = d3.scaleBand().domain(data.map((d) => d.date)).range([m.l, W - m.r]).padding(0.25);
+  const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d.amt) || 1]).nice().range([H - m.b, m.t]);
+  const rs = data.flatMap((d) => [d.rate, d.wavg]).filter((v) => v !== null);
+  const y2 = d3.scaleLinear().domain(rs.length ? [d3.min(rs) - 0.1, d3.max(rs) + 0.1] : [0, 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', 'Overnight call money amount and rates');
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(d3.format(',.0f'))).call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
+  svg.append('g').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(y2).ticks(5).tickSize(0).tickFormat((v) => v.toFixed(2) + '%')).call((g) => g.select('.domain').remove()).selectAll('text').attr('dx', '0.4em');
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(dateTicks(x, data, W)).tickFormat((d) => LQ.dayShort(LQ.parse(d))).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
+  svg.append('g').selectAll('rect').data(data.filter((d) => d.amt !== null)).join('rect').attr('x', (d) => x(d.date)).attr('width', x.bandwidth()).attr('y', (d) => y(d.amt)).attr('height', (d) => y(0) - y(d.amt)).style('fill', 'var(--lq-series)').style('opacity', 0.55);
+  const cx = (d) => x(d.date) + x.bandwidth() / 2;
+  for (const [k, c] of [['rate', 'var(--lq-c1)'], ['wavg', 'var(--lq-c3)']]) svg.append('path').datum(data).attr('d', d3.line().defined((d) => d[k] !== null).x(cx).y((d) => y2(d[k]))).style('fill', 'none').style('stroke', c).style('stroke-width', 2);
+  svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.date) - x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .call((sel) => hoverTips(el, sel, (d) => d.amt === null ? [LQ.day(LQ.parse(d.date)), 'No call money statement that day'] : [LQ.day(LQ.parse(d.date)) + ' · Call money', `Overnight amount ${LQ.fmt2(d.amt)} crore`, `Overnight rate ${d.rate.toFixed(2)}%`, `Weighted average rate, all tenors ${d.wavg === null ? 'n/a' : d.wavg.toFixed(2) + '%'}`, `All tenors amount ${d.all === null ? 'n/a' : LQ.fmt2(d.all) + ' crore'}`]));
+}
 dash.draw('inst', (el) => {
   const s = dash.data('rows'), dd = dash.data('daily');
   if (s.status !== 'ok' || dd.status !== 'ok' || !dd.data.length) return failed(el, s.status !== 'ok' ? s : dd);
   const names = [...d3.rollup(s.data, (v) => d3.sum(v, (r) => Math.abs(r.offered) + Math.abs(r.maturity)), (r) => r.instrument)].sort((a, b) => b[1] - a[1]).map((d) => d[0]);
   const inst = dash.params().instrument || names[0];
+  const card = el.closest('#instrument'); if (card) card.classList.toggle('inst-cm', inst === LQ.CM_INST);
+  if (inst === LQ.CM_INST) return drawInstCallMoney(el, dd.data);
   const byDate = new Map(s.data.filter((r) => r.instrument === inst).map((r) => [r.date, r]));
   const data = dd.data.map((d) => { const r = byDate.get(d.date); return { date: d.date, offered: r ? r.offered : 0, maturity: r ? r.maturity : 0, net: r ? r.net : 0, has: !!r }; });
   el.replaceChildren();
@@ -869,5 +898,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 09:40 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 11:47 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
