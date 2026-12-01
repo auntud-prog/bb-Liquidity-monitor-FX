@@ -836,7 +836,9 @@ function drawInstCallMoney(el, days) {
   const cm = dash.data('callmoney'); el.replaceChildren(); if (cm.status !== 'ok') return failed(el, cm);
   const n = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
   const by = new Map(cm.data.map((r) => [r.date, { amt: n(r.on_amount), rate: n(r.on_avg), wavg: n(r.all_wavg), all: n(r.all_amount) }]));
-  const data = days.map((d) => ({ date: d.date, ...(by.get(d.date) || { amt: null, rate: null, wavg: null, all: null }) }));
+  const first = days.length ? days[0].date : '';
+  const dates = [...new Set([...days.map((d) => d.date), ...cm.data.map((r) => r.date).filter((d) => d >= first)])].sort();
+  const data = dates.map((d) => ({ date: d, ...(by.get(d) || { amt: null, rate: null, wavg: null, all: null }) }));
   const W = LQ.w(el), H = 260, m = { t: 10, r: 46, b: 28, l: 56 };
   const x = d3.scaleBand().domain(data.map((d) => d.date)).range([m.l, W - m.r]).padding(0.25);
   const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d.amt) || 1]).nice().range([H - m.b, m.t]);
@@ -898,5 +900,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 11:47 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 12:02 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
