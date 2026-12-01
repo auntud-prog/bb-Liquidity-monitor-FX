@@ -248,10 +248,11 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
         </table>
       </div>
       <div class="scroll" id="gsec-upcoming">
-        <table data-source="gsec_upcoming" data-row-key="date">
-          <thead><tr><th data-field="date">T-Bills maturing (next 4 weeks)</th><th data-field="face">Face value</th></tr></thead>
+        <table data-source="gsec_upcoming" data-row-key="instrument">
+          <thead><tr><th data-field="instrument">Next 4 weeks</th><th data-field="next_auction">Next auction</th><th data-field="last_amount">Last auction amount</th><th data-field="maturing">Maturing</th></tr></thead>
           <tbody data-draw="gsecup"></tbody>
         </table>
+        <p class="note" style="margin-top:8px">Next auction dates are expected from each instrument's recent pattern (T-Bills weekly, T-Bonds the same week of the month), shown as the issue date BB lists, and can move around holidays. Last auction amount is face value accepted; maturing is T-Bill face value due in the next 4 weeks.</p>
       </div>
     </div>
   </section>
@@ -530,15 +531,30 @@ dash.calc('gsec_daily', {
   },
 });
 dash.calc('gsec_upcoming', {
-  title: 'T-Bills maturing in the next 4 weeks',
-  description: 'Face value of T-Bills falling due after the latest date shown, by maturity date: cash the government must repay (or roll over) to banks.',
+  title: 'Next 4 weeks: expected auctions and T-Bill maturities by instrument',
+  description: 'For each T-Bill and T-Bond auctioned recently: the expected next auction date (T-Bills one week after the last auction, T-Bonds the same weekday and week of the following month), the face value accepted at its last auction, and T-Bill face value falling due in the 4 weeks after the latest date shown.',
   inputs: ['gsec_flows', 'rows'],
   fn: (gsec, rows) => {
-    const last = rows.map((r) => r.date).sort().pop() || '';
-    const end = new Date((last || '2000-01-01') + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + 28);
-    const e = end.toISOString().slice(0, 10);
-    return d3.rollups(gsec.filter((g) => g.kind === 'maturity' && g.date > last && g.date <= e), (v) => d3.sum(v, (g) => Number(g.maturity)), (g) => g.date)
-      .map(([date, face]) => ({ date, face: Math.round(face * 100) / 100 })).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const last = [rows.map((r) => r.date).sort().pop() || '', gsec.filter((g) => g.kind === 'issue').map((g) => g.date).sort().pop() || ''].sort().pop();
+    const P = (d) => new Date(d + 'T00:00:00Z'), F = (d) => d.toISOString().slice(0, 10);
+    const endD = P(last || '2000-01-01'); endD.setUTCDate(endD.getUTCDate() + 28); const e = F(endD);
+    const fams = LQ.gfams(); const out = [];
+    const issues = gsec.filter((g) => g.kind === 'issue' && g.date <= last && fams.has(g.family));
+    for (const [instrument, v] of d3.groups(issues, (g) => g.instrument)) {
+      const lastDate = d3.max(v, (g) => g.date); const fam = v[0].family; const bill = fam === 'T-Bills';
+      const gapDays = (P(last) - P(lastDate)) / 864e5; if (gapDays > (bill ? 21 : 70)) continue;
+      const lastAmt = d3.sum(v.filter((g) => g.date === lastDate), (g) => Number(g.face));
+      let nx = P(lastDate);
+      if (bill) { do { nx.setUTCDate(nx.getUTCDate() + 7); } while (F(nx) <= last); }
+      else {
+        const wd = nx.getUTCDay(), nth = Math.ceil(nx.getUTCDate() / 7); let y = nx.getUTCFullYear(), m = nx.getUTCMonth();
+        do { m += 1; if (m > 11) { m = 0; y += 1; } const first = new Date(Date.UTC(y, m, 1)); let day = 1 + ((wd - first.getUTCDay() + 7) % 7) + 7 * (nth - 1); const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); while (day > dim) day -= 7; nx = new Date(Date.UTC(y, m, day)); } while (F(nx) <= last);
+      }
+      const next = F(nx); if (next > e) continue;
+      const maturing = bill ? d3.sum(gsec.filter((g) => g.kind === 'maturity' && g.instrument === instrument && g.date > last && g.date <= e), (g) => Number(g.maturity)) : null;
+      out.push({ instrument, family: fam, next_auction: next, last_auction: lastDate, last_amount: Math.round(lastAmt * 100) / 100, maturing: maturing === null ? null : Math.round(maturing * 100) / 100, tenor: LQ.tenorDays(instrument) });
+    }
+    return out.sort((a, b) => (a.next_auction < b.next_auction ? -1 : a.next_auction > b.next_auction ? 1 : a.tenor - b.tenor));
   },
 });
 </script>
@@ -807,9 +823,8 @@ dash.draw('gsectenor', (tb) => {
 });
 dash.draw('gsecup', (tb) => {
   const s = dash.data('gsec_upcoming'); tb.replaceChildren(); if (s.status !== 'ok') return;
-  if ((dash.params().gtype || 'all') === 'bonds') { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 2; td.textContent = 'T-Bond maturity dates are not in BB\u2019s auction data.'; tr.append(td); tb.append(tr); return; }
-  for (const r of s.data) { const tr = document.createElement('tr'); tr.dataset.key = r.date; [LQ.day(LQ.parse(r.date)), LQ.fmt(r.face)].forEach((c) => { const td = document.createElement('td'); td.textContent = c; tr.append(td); }); tb.append(tr); }
-  if (!s.data.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 2; td.textContent = 'None due.'; tr.append(td); tb.append(tr); }
+  for (const r of s.data) { const tr = document.createElement('tr'); tr.dataset.key = r.instrument; [r.instrument, LQ.day(LQ.parse(r.next_auction)), LQ.fmt(r.last_amount), r.maturing === null ? 'n/a' : LQ.fmt(r.maturing)].forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === 3 && r.maturing === null) td.title = 'T-Bond maturity dates are not in BB\u2019s auction data.'; tr.append(td); }); tb.append(tr); }
+  if (!s.data.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.textContent = 'No auctions expected.'; tr.append(td); tb.append(tr); }
 });
 dash.draw('inst-pick', (sel) => {
   const s = dash.data('rows');
@@ -864,5 +879,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 09:08 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of the BB Liquidity Monitor, built 01 Dec 2026, 09:37 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
