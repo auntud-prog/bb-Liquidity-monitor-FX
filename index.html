@@ -623,7 +623,7 @@ function failed(el, s) {
   el.append(p);
 }
 // Tooltips are built during the drawing (one per point) and only shown or hidden on hover.
-function hoverTips(el, sel, linesOf, xOf, W) {
+function hoverTips(el, sel, linesOf, xOf, W, yOf) {
   const b0 = el.getBoundingClientRect(); const b = xOf ? { left: 0, right: W, width: W } : b0;
   sel.each(function (d) {
     const r = xOf ? { left: xOf(d) - 4, right: xOf(d) + 4, width: 8 } : this.getBoundingClientRect();
@@ -631,9 +631,17 @@ function hoverTips(el, sel, linesOf, xOf, W) {
     linesOf(d).forEach((l, i) => { const x = document.createElement('div'); x.textContent = l; if (i === 0) x.style.fontWeight = '600'; t.append(x); });
     const mid = r.left + r.width / 2 - b.left;
     if (mid > b.width / 2) { t.style.right = Math.max(0, b.right - r.left + 4) + 'px'; } else { t.style.left = Math.max(0, r.right - b.left + 4) + 'px'; }
-    t.style.top = '8px';
+    t.style.top = (yOf ? Math.max(0, yOf(d)) : 8) + 'px';
     el.append(t);
-    const show = () => { el.querySelectorAll('.tip').forEach((o) => { o.hidden = o !== t; }); };
+    const fit = () => {
+      const eb = el.getBoundingClientRect(), tb = t.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      const lo = Math.max(0, -eb.left + 4), hi = Math.min(eb.width, vw - eb.left - 4);
+      let left = tb.left - eb.left;
+      if (left + tb.width > hi) left = hi - tb.width;
+      if (left < lo) left = lo;
+      t.style.right = 'auto'; t.style.left = left + 'px';
+    };
+    const show = () => { el.querySelectorAll('.tip').forEach((o) => { o.hidden = o !== t; }); fit(); };
     d3.select(this).style('cursor', 'pointer')
       .on('pointerenter', (ev) => { if (ev.pointerType === 'mouse') show(); })
       .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse') t.hidden = true; })
@@ -683,7 +691,7 @@ dash.draw('families', (el) => {
     .style('fill', (d) => (d.net >= 0 ? 'var(--color-ok)' : 'var(--color-bad)'));
   g.append('text').attr('x', (d) => (d.net >= 0 ? x(d.net) + 6 : x(0) + 6)).attr('y', rowH / 2).attr('dy', '0.35em').text((d) => LQ.sfmt(d.net));
   svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', H).style('stroke', 'var(--cds-chart-axis)');
-  g.append('rect').attr('width', W).attr('height', rowH).attr('fill', 'transparent').call((sel) => hoverTips(el, sel, (d) => [d.family, `Net ${LQ.sfmt(d.net)} crore`]));
+  g.append('rect').attr('width', W).attr('height', rowH).attr('fill', 'transparent').call((sel) => hoverTips(el, sel, (d) => [d.family, `Net ${LQ.sfmt(d.net)} crore`], (d) => (d.net >= 0 ? x(d.net) : x(0)), W, (d) => m.t + data.indexOf(d) * rowH + rowH));
 });
 
 dash.draw('sdflend', (el) => {
@@ -900,5 +908,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of Bangladesh Money Market Liquidity, built 01 Dec 2026, 13:28 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of Bangladesh Money Market Liquidity, built 01 Dec 2026, 13:32 Dhaka time. OMO data to 2026-11-29, call money to 2026-11-30. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
