@@ -429,7 +429,7 @@ html, body { background: #FAF8F6; }
 window.LQ = {
   kv: (rows) => ({ kv: true, table: rows.filter(Boolean).map(([k, v, sgn, sw, cls]) => ({ cells: [k, v], signs: [0, sgn || 0], sw, cls })) }),
   sg: (v) => (v === null || v === undefined || Math.abs(v) < 0.5 ? 0 : v),
-  winMonths: () => ({ '1m': 1, '3m': 3, '6m': 6 })[dash.params().window] || 12,
+  winMonths: () => ({ '1m': 1, '3m': 3, '6m': 6, '1y': 12 })[dash.params().window || '1m'] || 1,
   CM_INST: 'Call money (overnight)',
   tenorDays(n) { const m = String(n).match(/(\d+)-(Day|Year)/); return m ? (m[2] === 'Day' ? +m[1] : +m[1] * 365) : 99999; },
   w(el) { return el.clientWidth || (document.querySelector('#daily-chart .fig') || {}).clientWidth || (document.querySelector('.lq').clientWidth - 46); },
@@ -491,7 +491,7 @@ dash.calc('daily', {
     const reported = new Map(totals.map((t) => [t.date, Number(t.reported_net)]));
     const src = new Map();
     const gsecFam = new Set(['T-Bills', 'T-Bonds']);
-    const show = dash.params().show || 'both';
+    const show = dash.params().show || 'omo';
     const withG = show !== 'omo', withO = show !== 'gsec';
     const by = d3.rollup(rows, (v) => ({
       net_omo: d3.sum(v.filter((r) => !gsecFam.has(r.family)), (r) => r.net),
@@ -551,7 +551,7 @@ dash.calc('families', {
   inputs: ['rows', 'daily'],
   fn: (rows, daily) => {
     const keep = new Set(daily.map((d) => d.date));
-    const show = dash.params().show || 'both';
+    const show = dash.params().show || 'omo';
     const isG = (x) => x.family === 'T-Bills' || x.family === 'T-Bonds';
     const r2 = (v) => Math.round(v * 100) / 100;
     const r = d3.rollups(rows.filter((x) => keep.has(x.date) && (show === 'both' || (show === 'gsec') === isG(x))), (v) => ({ offered: d3.sum(v, (x) => x.offered), maturity: d3.sum(v, (x) => x.maturity), net: d3.sum(v, (x) => x.net) }), (x) => x.family);
@@ -666,7 +666,7 @@ dash.calc('gsec_upcoming', {
 <script>
 // ---------- period buttons ----------
 document.querySelectorAll('[data-win]').forEach((b) => {
-  b.addEventListener('click', () => dash.setParams({ window: b.dataset.win === '1y' ? null : b.dataset.win }));
+  b.addEventListener('click', () => dash.setParams({ window: b.dataset.win === '1m' ? null : b.dataset.win }));
 });
 document.addEventListener('click', (ev) => {
   if (ev.target.closest && ev.target.closest('.fig svg')) return;
@@ -682,7 +682,7 @@ document.querySelectorAll('[data-gtype]').forEach((b) => {
   b.addEventListener('click', () => dash.setParams({ gtype: b.dataset.gtype === 'all' ? null : b.dataset.gtype }));
 });
 document.querySelectorAll('[data-show]').forEach((b) => {
-  b.addEventListener('click', () => dash.setParams({ show: b.dataset.show === 'both' ? null : b.dataset.show }));
+  b.addEventListener('click', () => dash.setParams({ show: b.dataset.show === 'omo' ? null : b.dataset.show }));
 });
 dash.onData(() => {
   const tab = dash.params().tab || 'liq';
@@ -692,10 +692,10 @@ dash.onData(() => {
   document.querySelectorAll('[data-yg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.yg === yg)));
   const gt = dash.params().gtype || 'all';
   document.querySelectorAll('[data-gtype]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gtype === gt)));
-  const sh = dash.params().show || 'both';
+  const sh = dash.params().show || 'omo';
   document.querySelectorAll('.lq').forEach((r) => { r.classList.toggle('show-omo', sh === 'omo'); r.classList.toggle('show-gsec', sh === 'gsec'); });
   document.querySelectorAll('[data-show]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.show === sh)));
-  const w = dash.params().window || '1y';
+  const w = dash.params().window || '1m';
   document.querySelectorAll('[data-win]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.win === w)));
 });
 </script>
@@ -836,7 +836,7 @@ dash.draw('daily', (el) => {
   if (on('inj') || on('abs')) svg.append('text').attr('x', m.l).attr('y', 10).text('Daily net');
   if (on('cum')) svg.append('text').attr('x', W).attr('y', 4).attr('text-anchor', 'end').text('Cumulative');
   svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.date) - x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => { const rs = dash.data('rows'); const sh = dash.params().show || 'both'; const isG = (r) => r.family === 'T-Bills' || r.family === 'T-Bonds';
+    .call((sel) => { const rs = dash.data('rows'); const sh = dash.params().show || 'omo'; const isG = (r) => r.family === 'T-Bills' || r.family === 'T-Bonds';
       const byDate = d3.group((rs.status === 'ok' ? rs.data : []).filter((r) => sh === 'both' || (sh === 'gsec') === isG(r)), (r) => r.date);
       const TOP = 6; const sg = (v) => (Math.abs(v) < 0.5 ? 0 : v);
       const table = (d) => {
