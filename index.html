@@ -246,6 +246,12 @@ html, body { background: #FAF8F6; }
 @media (max-width: 600px) { .lq .instpick > summary { min-width: 0; } }
 .lq.show-gsec > section.two:has(> #family-chart), .lq.show-gsec #family-chart { display: none; }
 .lq > #history-table { display: none !important; }
+.lq .kpi .v.split { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 26px; white-space: normal; }
+@media (max-width: 600px) { .lq .kpi .v.split { font-size: 22px; } .lq .kpi .v.split small { white-space: normal; } }
+.lq .kpi .v.split .half { display: flex; flex-direction: column; }
+.lq .kpi .v.split .half.pos b { color: var(--color-ok); } .lq .kpi .v.split .half.neg b { color: var(--color-bad); }
+.lq .kpi .v.split b { font-family: Georgia, "Times New Roman", Times, serif !important; font-weight: 400 !important; }
+.lq .kpi .v.split small { font-size: 12px; color: var(--ec-grey); font-family: inherit; letter-spacing: 0; margin-top: 2px; white-space: nowrap; }
 </style>
 
 <div class="lq">
@@ -286,8 +292,8 @@ html, body { background: #FAF8F6; }
       <div class="n" data-draw="k-latest-date">—</div>
     </div>
     <div class="kpi" id="kpi-cum">
-      <div class="l">Cumulative net, period shown</div>
-      <div class="v" data-draw="k-cum" data-source="summary" data-field="cum_net" data-row="0">—</div>
+      <div class="l">Injected and absorbed, period shown</div>
+      <div class="v split" data-draw="k-cum" data-source="summary" data-row="0">—</div>
       <div class="n" data-draw="k-days">—</div>
     </div>
     <div class="kpi" id="kpi-gsec">
@@ -543,6 +549,7 @@ dash.calc('summary', {
       latest_date: last.date, latest_net: last.net, cum_net: last.cum, days: daily.length,
       first_date: daily[0].date,
       inj_days: daily.filter((d) => d.net > 0).length, abs_days: daily.filter((d) => d.net < 0).length,
+      inj_total: Math.round(d3.sum(daily, (d) => Math.max(0, d.net))), abs_total: Math.round(d3.sum(daily, (d) => Math.min(0, d.net))),
       gsec_net: Math.round(d3.sum(daily, (d) => d.net_gsec)), gsec_issued: Math.round(d3.sum(daily, (d) => d.gsec_issued)), gsec_matured: Math.round(d3.sum(daily, (d) => d.gsec_matured)), bills_issued: Math.round(d3.sum(daily, (d) => d.bills_issued)), bonds_issued: Math.round(d3.sum(daily, (d) => d.bonds_issued)), bills_matured: Math.round(d3.sum(daily, (d) => d.bills_matured)), bonds_matured: Math.round(d3.sum(daily, (d) => d.bonds_matured)),
       avg_sdf: Math.round(d3.mean(daily, (d) => d.sdf_placed)), avg_lending: Math.round(d3.mean(daily, (d) => d.lending)),
       max_abs: minD.net, max_abs_date: minD.date, max_inj: maxD.net, max_inj_date: maxD.date,
@@ -723,8 +730,13 @@ dash.draw('finding', (el) => {
 });
 dash.draw('k-latest', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.sfmt(s.data[0].latest_net), sign(s.data[0].latest_net)); });
 dash.draw('k-latest-date', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, (Math.abs(r.latest_net) < 0.5 ? 'No net flow on ' : r.latest_net >= 0 ? 'Net injection on ' : 'Net absorption on ') + LQ.day(LQ.parse(r.latest_date))); });
-dash.draw('k-cum', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.sfmt(s.data[0].cum_net), sign(s.data[0].cum_net)); });
-dash.draw('k-days', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, `${LQ.dayShort(LQ.parse(r.first_date))} to ${LQ.day(LQ.parse(r.latest_date))}, ${r.days} days`); });
+dash.draw('k-cum', (el) => {
+  const s = S(); el.classList.remove('pos', 'neg'); if (s.status !== 'ok' || !s.data.length) { el.textContent = '—'; return; }
+  const r = s.data[0];
+  const part = (v, cls, lab) => { const d = document.createElement('span'); d.className = 'half ' + cls; const b = document.createElement('b'); b.textContent = LQ.sfmt(v); const t = document.createElement('small'); t.textContent = lab; d.append(b, t); return d; };
+  el.replaceChildren(part(r.inj_total, 'pos', `Injected, ${r.inj_days} days`), part(r.abs_total, 'neg', `Absorbed, ${r.abs_days} days`));
+});
+dash.draw('k-days', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, `Net ${LQ.sfmt(r.cum_net)} over ${r.days} days, ${LQ.dayShort(LQ.parse(r.first_date))} to ${LQ.day(LQ.parse(r.latest_date))}`); });
 dash.draw('k-gsec', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.sfmt(s.data[0].gsec_net), sign(s.data[0].gsec_net)); });
 dash.draw('k-gsec-n', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, `T-Bills: issued ${LQ.fmt(r.bills_issued)}, repaid ${LQ.fmt(r.bills_matured)}\nT-Bonds: issued ${LQ.fmt(r.bonds_issued)}, repaid ${LQ.fmt(r.bonds_matured)}`); });
 dash.draw('k-sdf', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.fmt(s.data[0].avg_sdf)); });
