@@ -90,7 +90,7 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .two:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 /* ---------- institutional theme: navy and slate, restrained accents ---------- */
 .lq {
-  --lq-navy: #0A2240; --lq-navy-2: #12355F; --lq-ink: #1D2733; --lq-muted: #5E6A77; --lq-rule: #D9DEE4;
+  --lq-navy: #0A2240; --lq-navy-2: #12355F; --lq-soft: #EAF0F7; --lq-ink: #1D2733; --lq-muted: #5E6A77; --lq-rule: #D9DEE4;
   --lq-page: #F5F6F8; --lq-paper: #FFFFFF; --lq-accent: #A8885A; --lq-series: #2F6BAD; --lq-series-2: #B9C3CE; --lq-net: #0A2240; --lq-c1: #0A2240; --lq-c2: #2F6BAD; --lq-c3: #A8885A; --lq-c4: #7F8C99; --lq-c5: #8DB3DC; --lq-c6: #6B5236;
   --color-ok: #2F6BAD; --color-bad: #9C7448; --color-fg: var(--lq-ink); --color-fg-muted: var(--lq-muted);
   --color-panel: var(--lq-paper); --color-border-line: var(--lq-rule); --cds-chart-muted: var(--lq-series-2);
@@ -100,39 +100,38 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .lq {
-    --lq-navy: #081A31; --lq-navy-2: #10294B; --lq-ink: #E5EAF0; --lq-muted: #9FABB8; --lq-rule: #26364D;
+    --lq-navy: #081A31; --lq-navy-2: #10294B; --lq-soft: #1A2B42; --lq-ink: #E5EAF0; --lq-muted: #9FABB8; --lq-rule: #26364D;
     --lq-page: #0C1420; --lq-paper: #121D2D; --lq-accent: #C8A877; --lq-series: #6FA0D8; --lq-series-2: #4B5B6E; --lq-net: #D6DEE8; --lq-c1: #D6DEE8; --lq-c2: #6FA0D8; --lq-c3: #C8A877; --lq-c4: #8E9BA8; --lq-c5: #A9C8EA; --lq-c6: #A68763;
     --color-ok: #6FA0D8; --color-bad: #C8A877; --cds-chart-grid: #1E2C40; --cds-chart-axis: #5E6E82;
   }
 }
 :root[data-theme="dark"] .lq {
-  --lq-navy: #081A31; --lq-navy-2: #10294B; --lq-ink: #E5EAF0; --lq-muted: #9FABB8; --lq-rule: #26364D;
+  --lq-navy: #081A31; --lq-navy-2: #10294B; --lq-soft: #1A2B42; --lq-ink: #E5EAF0; --lq-muted: #9FABB8; --lq-rule: #26364D;
   --lq-page: #0C1420; --lq-paper: #121D2D; --lq-accent: #C8A877; --lq-series: #6FA0D8; --lq-series-2: #4B5B6E; --lq-net: #D6DEE8; --lq-c1: #D6DEE8; --lq-c2: #6FA0D8; --lq-c3: #C8A877; --lq-c4: #8E9BA8; --lq-c5: #A9C8EA; --lq-c6: #A68763;
   --color-ok: #6FA0D8; --color-bad: #C8A877; --cds-chart-grid: #1E2C40; --cds-chart-axis: #5E6E82;
 }
-.lq > .head { background: var(--lq-navy); color: #fff; padding: 28px 28px 24px; border-bottom: 3px solid var(--lq-accent); align-items: end; }
-.lq > .head h1 { color: #fff; font-size: clamp(26px, 3.6vw, 38px); }
-.lq > .head .sub { color: rgba(255,255,255,.72); }
-.lq > .head .lede { color: rgba(255,255,255,.92); font-size: 16px; line-height: 1.5; }
-.lq > .head .ctl { color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
-.lq > .head .seg { border-color: rgba(255,255,255,.35); }
-.lq > .head .seg button { color: #fff; text-transform: none; letter-spacing: 0; font-size: 13px; }
-.lq > .head .seg button[aria-pressed="true"] { background: #fff; color: var(--lq-navy); }
-.lq .seg button[aria-pressed="true"] { background: var(--lq-navy-2); color: #fff; }
+.lq > .head { background: var(--lq-paper); color: var(--lq-ink); padding: 26px 28px 22px; border: 1px solid var(--lq-rule); border-top: 3px solid var(--lq-series); align-items: end; }
+.lq > .head h1 { color: var(--lq-navy); font-size: clamp(26px, 3.6vw, 38px); }
+.lq > .head .sub { color: var(--lq-muted); }
+.lq > .head .lede { color: var(--lq-ink); font-size: 16px; line-height: 1.5; }
+.lq > .head .ctl { color: var(--lq-muted); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+.lq > .head .seg { border-color: var(--lq-rule); }
+.lq > .head .seg button { color: var(--lq-ink); text-transform: none; letter-spacing: 0; font-size: 13px; }
+.lq .seg button[aria-pressed="true"], .lq > .head .seg button[aria-pressed="true"] { background: var(--lq-soft); color: var(--lq-navy); box-shadow: inset 0 -2px 0 var(--lq-series); }
 .lq h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; font-weight: 600; color: var(--lq-series); margin-bottom: 6px; }
-.lq .card { border: 1px solid var(--lq-rule); border-top: 2px solid var(--lq-navy-2); padding: 20px 22px; box-shadow: 0 1px 2px rgba(11,37,69,.04); }
+.lq .card { border: 1px solid var(--lq-rule); border-top: 2px solid var(--lq-series); padding: 20px 22px; box-shadow: 0 1px 2px rgba(11,37,69,.04); }
 .lq .kpi { border: 1px solid var(--lq-rule); border-left: 3px solid var(--lq-navy-2); padding: 16px 18px; }
 .lq .kpi .l { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
 .lq .kpi .v { font-size: 30px; color: var(--lq-ink); }
 .lq .kpi .v.pos { color: var(--color-ok); } .lq .kpi .v.neg { color: var(--color-bad); }
-.lq .kpi { background: linear-gradient(160deg, var(--lq-navy) 0%, var(--lq-navy-2) 100%); border: 0; border-top: 3px solid var(--lq-accent); color: #FFFFFF; }
-.lq .kpi .l { color: #C9D4E2; }
-.lq .kpi .v { color: #FFFFFF; }
-.lq .kpi .v.pos { color: #9CC3EE; } .lq .kpi .v.neg { color: #E2C08F; }
-.lq .kpi .n { color: #AFBCCB; white-space: pre-line; line-height: 1.45; }
+.lq .kpi { background: var(--lq-paper); border: 1px solid var(--lq-rule); border-top: 2px solid var(--lq-series); color: var(--lq-ink); }
+.lq .kpi .l { color: var(--lq-muted); }
+.lq .kpi .v { color: var(--lq-navy); }
+.lq .kpi .v.pos { color: var(--color-ok); } .lq .kpi .v.neg { color: var(--color-bad); }
+.lq .kpi .n { color: var(--lq-muted); white-space: pre-line; line-height: 1.45; border-top: 1px solid var(--lq-rule); padding-top: 6px; margin-top: 8px; }
 .lq thead th { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; font-weight: 600; color: var(--lq-muted); border-bottom: 1px solid var(--lq-ink); }
 .lq tbody tr:hover td { background: rgba(62,106,158,.06); }
-.lq .btn { background: var(--lq-navy-2); border-color: var(--lq-navy-2); color: #fff; }
+.lq .btn { background: var(--lq-soft); border-color: var(--lq-rule); color: var(--lq-navy); }
 .lq .btn.ghost { background: transparent; color: var(--lq-ink); border-color: var(--lq-rule); }
 .lq .tip { border-color: var(--lq-rule); border-top: 2px solid var(--lq-accent); background: var(--lq-paper); color: var(--lq-ink); }
 .lq > section, .lq > form, .lq > div:not(.head) { margin-left: 0; margin-right: 0; }
@@ -1010,5 +1009,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of Bangladesh Market Liquidity, built 02 Dec 2026, 16:17 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of Bangladesh Market Liquidity, built 02 Dec 2026, 16:50 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
