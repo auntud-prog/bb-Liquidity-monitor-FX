@@ -54,6 +54,16 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .tip[hidden] { display: none; }
 .lq .tip { max-width: 100%; box-sizing: border-box; }
 .lq .tip > div { white-space: normal; }
+.lq .tip .tiphead { font-weight: 400; color: var(--lq-navy); font-size: 13px; margin-bottom: 2px; }
+.lq .tip .tipsum { color: var(--lq-muted); font-size: 12px; }
+.lq .tiptab { border-collapse: collapse; margin-top: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.lq .tiptab th { font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--lq-muted); text-align: right; padding: 0 0 4px 12px; border-bottom: 1px solid var(--lq-rule); position: static; background: none; }
+.lq .tiptab th:first-child, .lq .tiptab td:first-child { text-align: left; padding-left: 0; }
+.lq .tiptab td { text-align: right; padding: 3px 0 3px 12px; border: 0; color: var(--lq-ink); white-space: nowrap; }
+.lq .tiptab td.pos { color: var(--color-ok); }
+.lq .tiptab td.neg { color: var(--color-bad); }
+.lq .tiptab tr.more td { color: var(--lq-muted); font-style: normal; text-align: left; padding-top: 2px; }
+.lq .tiptab tr.total td { border-top: 1px solid var(--lq-rule); padding-top: 4px; }
 .lq .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
 .lq .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .lq .scroll { overflow-x: auto; max-height: 460px; overflow-y: auto; }
@@ -637,7 +647,15 @@ function hoverTips(el, sel, linesOf, xOf, W, yOf) {
   sel.each(function (d) {
     const r = xOf ? { left: xOf(d) - 4, right: xOf(d) + 4, width: 8 } : this.getBoundingClientRect();
     const t = document.createElement('div'); t.className = 'tip'; t.hidden = true;
-    linesOf(d).forEach((l, i) => { const x = document.createElement('div'); x.textContent = l; if (i === 0) x.style.fontWeight = '600'; t.append(x); });
+    linesOf(d).forEach((l, i) => {
+      if (l && typeof l === 'object' && l.table) {
+        const tb = document.createElement('table'); tb.className = 'tiptab';
+        const tr0 = document.createElement('tr'); l.head.forEach((h) => { const th = document.createElement('th'); th.textContent = h; tr0.append(th); }); tb.append(tr0);
+        for (const row of l.table) { const tr = document.createElement('tr'); if (row.cls) tr.className = row.cls; row.cells.forEach((c, j) => { const td = document.createElement('td'); td.textContent = c; if (row.signs && row.signs[j]) td.className = row.signs[j] > 0 ? 'pos' : 'neg'; if (row.span && j === 0) td.colSpan = row.span; tr.append(td); }); tb.append(tr); }
+        t.append(tb); return;
+      }
+      const x = document.createElement('div'); x.textContent = l; if (i === 0) x.className = 'tiphead'; t.append(x);
+    });
     const mid = r.left + r.width / 2 - b.left;
     if (mid > b.width / 2) { t.style.right = Math.max(0, b.right - r.left + 4) + 'px'; } else { t.style.left = Math.max(0, r.right - b.left + 4) + 'px'; }
     t.style.top = (yOf ? Math.max(0, yOf(d)) : 8) + 'px';
@@ -716,8 +734,18 @@ dash.draw('daily', (el) => {
   svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.date) - x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
     .call((sel) => { const rs = dash.data('rows'); const sh = dash.params().show || 'both'; const isG = (r) => r.family === 'T-Bills' || r.family === 'T-Bonds';
       const byDate = d3.group((rs.status === 'ok' ? rs.data : []).filter((r) => sh === 'both' || (sh === 'gsec') === isG(r)), (r) => r.date);
-      const inst = (d) => (byDate.get(d.date) || []).filter((r) => r.offered || r.maturity).sort((a, b) => Math.abs(b.net) - Math.abs(a.net)).map((r) => `  ${r.instrument}: offered ${LQ.sfmt(r.offered)}, maturity ${LQ.sfmt(r.maturity)}, net ${LQ.sfmt(r.net)}`);
-      hoverTips(el, sel, (d) => { const ls = inst(d); return [LQ.day(LQ.parse(d.date)), `Net ${LQ.sfmt(d.net)}`, ...(sh === 'both' ? [`  OMO ${LQ.sfmt(d.net_omo)}`, `  T-Bills/T-Bonds ${LQ.sfmt(d.net_gsec)}`] : []), `Cumulative ${LQ.sfmt(d.cum)}`, ...(ls.length ? ['By instrument (Tk crore):', ...ls] : [])]; }); });
+      const TOP = 6; const sg = (v) => (Math.abs(v) < 0.5 ? 0 : v);
+      const table = (d) => {
+        const all = (byDate.get(d.date) || []).filter((r) => r.offered || r.maturity).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+        if (!all.length) return null;
+        const f = (v) => (Math.abs(v) < 0.5 ? '–' : LQ.sfmt(v));
+        const rows = all.slice(0, TOP).map((r) => ({ cells: [r.instrument, f(r.offered), f(r.maturity), f(r.net)], signs: [0, 0, 0, sg(r.net)] }));
+        if (all.length > TOP) { const rest = all.slice(TOP); rows.push({ cls: 'more', span: 4, cells: [`+${rest.length} more, net ${LQ.sfmt(d3.sum(rest, (r) => r.net))}`] }); }
+        const tot = { o: d3.sum(all, (r) => r.offered), m: d3.sum(all, (r) => r.maturity), n: d3.sum(all, (r) => r.net) };
+        if (all.length > 1) rows.push({ cls: 'total', cells: ['Total', f(tot.o), f(tot.m), f(tot.n)], signs: [0, 0, 0, sg(tot.n)] });
+        return { table: rows, head: ['Tk crore', 'Offered', 'Maturity', 'Net'] };
+      };
+      hoverTips(el, sel, (d) => { const tb = table(d); const sum = `Net ${LQ.sfmt(d.net)}` + (sh === 'both' ? ` (OMO ${LQ.sfmt(d.net_omo)}, T-Bills/T-Bonds ${LQ.sfmt(d.net_gsec)})` : '') + ` · Cumulative ${LQ.sfmt(d.cum)}`; return [LQ.day(LQ.parse(d.date)), sum, ...(tb ? [tb] : [])]; }); });
 });
 
 dash.draw('families', (el) => {
@@ -958,5 +986,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of Bangladesh Money Market Liquidity, built 02 Dec 2026, 09:09 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of Bangladesh Money Market Liquidity, built 02 Dec 2026, 13:42 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
