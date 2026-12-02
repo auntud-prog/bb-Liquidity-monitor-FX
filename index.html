@@ -326,7 +326,7 @@ html, body { background: #FAF8F6; }
 
   <section class="card tab-cm" id="callmoney">
     <h2>Call money rate</h2>
-    <p class="note">Interbank call money market as published by Bangladesh Bank (Statement of Interbank Money Market Transactions). Lines: the overnight rate (BB's average for 1-day deals) with that day's highest and lowest overnight deal, the amount-weighted average for short-notice deals (2 to 14 days) and for term deals (15 days and longer), and the weighted average across all deals. Term deals do not happen every day, so that line has gaps. Click a line in the key to hide it; hover a day for the figures. Follows the Period filter; "All" goes back to Sep 2025.</p>
+    <p class="note">Interbank call money market as published by Bangladesh Bank (Statement of Interbank Money Market Transactions). Lines: the overnight rate (BB's average for 1-day deals) with that day's highest and lowest overnight deal, the amount-weighted average for short-notice deals (2 to 14 days), and the weighted average across all deals (call, short-notice and term). Click a line in the key to hide it; hover a day for the figures. Follows the Period filter; "All" goes back to Sep 2025.</p>
     <div class="cmkpis" data-draw="cm-kpis" data-source="callmoney_view"></div>
     <div class="fig short" data-draw="cmchart" data-source="callmoney_view"></div>
     <div class="legend sertog" data-draw="key-cm" data-source="series_hide"></div>
@@ -561,11 +561,11 @@ dash.calc('families', {
 <script>
 dash.calc('callmoney_view', {
   title: 'Call money market per day, period shown',
-  description: 'From BB’s daily interbank money market statement: overnight amount, highest, lowest and average rate and deals, plus total amount and amount-weighted average rate across all tenors, and amount, weighted average, highest and lowest rate for short-notice (2-14 days) and term (15+ days) deals. 1M, 3M, 6M and 1YR count back from the latest day.',
+  description: 'From BB’s daily interbank money market statement: overnight amount, highest, lowest and average rate and deals, plus total amount and amount-weighted average rate across all tenors, and amount, weighted average, highest and lowest rate for short-notice (2-14 days) deals. 1M, 3M, 6M and 1YR count back from the latest day.',
   inputs: ['callmoney'],
   fn: (cm) => {
     const n = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
-    let rows = cm.map((r) => ({ date: r.date, on_amount: n(r.on_amount), on_high: n(r.on_high), on_low: n(r.on_low), on_avg: n(r.on_avg), on_deals: n(r.on_deals), all_amount: n(r.all_amount), all_wavg: n(r.all_wavg), all_deals: n(r.all_deals), sn_amount: n(r.sn_amount), sn_wavg: n(r.sn_wavg), sn_high: n(r.sn_high), sn_low: n(r.sn_low), tm_amount: n(r.tm_amount), tm_wavg: n(r.tm_wavg), tm_high: n(r.tm_high), tm_low: n(r.tm_low) })).filter((r) => r.on_avg !== null).sort((a, b) => (a.date < b.date ? -1 : 1));
+    let rows = cm.map((r) => ({ date: r.date, on_amount: n(r.on_amount), on_high: n(r.on_high), on_low: n(r.on_low), on_avg: n(r.on_avg), on_deals: n(r.on_deals), all_amount: n(r.all_amount), all_wavg: n(r.all_wavg), all_deals: n(r.all_deals), sn_amount: n(r.sn_amount), sn_wavg: n(r.sn_wavg), sn_high: n(r.sn_high), sn_low: n(r.sn_low) })).filter((r) => r.on_avg !== null).sort((a, b) => (a.date < b.date ? -1 : 1));
     const months = LQ.winMonths();
     if (rows.length) { const c = new Date(rows[rows.length - 1].date + 'T00:00:00Z'); c.setUTCMonth(c.getUTCMonth() - months); const cut = c.toISOString().slice(0, 10); rows = rows.filter((r) => r.date > cut); }
     return rows;
@@ -780,7 +780,6 @@ LQ.CMS = [
   ['onhi', 'Overnight, highest', 'var(--lq-c4)', 'on_high', 1.4, '5 3'],
   ['onlo', 'Overnight, lowest', 'var(--lq-c4)', 'on_low', 1.4, '1.5 2.5'],
   ['sn', 'Short notice (2-14 days), weighted average', 'var(--lq-c2)', 'sn_wavg', 1.8, null],
-  ['tm', 'Term (15+ days), weighted average', 'var(--lq-c5)', 'tm_wavg', 1.8, null],
   ['wavg', 'All tenors, weighted average', 'var(--lq-c3)', 'all_wavg', 2, null],
 ];
 LQ.SER = {
@@ -890,7 +889,7 @@ dash.draw('cm-kpis', (el) => {
   const s = dash.data('callmoney_view'); el.replaceChildren(); if (s.status !== 'ok' || !s.data.length) return;
   const d = s.data, l = d[d.length - 1], prev = d[d.length - 2];
   const ch = prev ? Math.round((l.on_avg - prev.on_avg) * 100) : null;
-  const items = [[`${l.on_avg.toFixed(2)}%`, `Overnight rate, ${LQ.dayShort(LQ.parse(l.date))}`], [ch === null ? '—' : `${ch > 0 ? '+' : ch < 0 ? '−' : ''}${Math.abs(ch)} bp`, 'Overnight change on previous day'], [`${l.all_wavg.toFixed(2)}%`, 'Weighted average rate, all tenors'], [l.sn_wavg === null ? '—' : `${l.sn_wavg.toFixed(2)}%`, 'Short notice (2-14 days), weighted'], [l.tm_wavg === null ? '—' : `${l.tm_wavg.toFixed(2)}%`, 'Term (15+ days), weighted'], [LQ.fmt(l.on_amount), 'Overnight volume, Tk crore'], [`${d3.mean(d, (r) => r.on_avg).toFixed(2)}%`, 'Overnight average over period shown']];
+  const items = [[`${l.on_avg.toFixed(2)}%`, `Overnight rate, ${LQ.dayShort(LQ.parse(l.date))}`], [ch === null ? '—' : `${ch > 0 ? '+' : ch < 0 ? '−' : ''}${Math.abs(ch)} bp`, 'Overnight change on previous day'], [`${l.all_wavg.toFixed(2)}%`, 'Weighted average rate, all tenors'], [l.sn_wavg === null ? '—' : `${l.sn_wavg.toFixed(2)}%`, 'Short notice (2-14 days), weighted'], [LQ.fmt(l.on_amount), 'Overnight volume, Tk crore'], [`${d3.mean(d, (r) => r.on_avg).toFixed(2)}%`, 'Overnight average over period shown']];
   for (const [v, k] of items) { const x = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = k; x.append(b, sp); el.append(x); }
 });
 dash.draw('cmchart', (el) => {
@@ -913,7 +912,7 @@ dash.draw('cmchart', (el) => {
   const step = data.length > 1 ? (W - m.l - m.r) / (data.length - 1) : 20;
   const pct = (v) => (ok(v) ? v.toFixed(2) + '%' : 'no deals');
   svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => X(d) - step / 2).attr('width', step).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => [LQ.day(LQ.parse(d.date)), LQ.kv([...LQ.CMS.map(([, label, color, f]) => [label, pct(d[f]), 0, color]), ['Overnight volume, Tk crore', LQ.fmt(d.on_amount), 0, null, 'total'], ['Short notice volume, Tk crore', ok(d.sn_amount) ? LQ.fmt(d.sn_amount) : '0'], ['Term volume, Tk crore', ok(d.tm_amount) ? LQ.fmt(d.tm_amount) : '0'], ['All tenors volume, Tk crore', LQ.fmt(d.all_amount)]])], X, W));
+    .call((sel) => hoverTips(el, sel, (d) => [LQ.day(LQ.parse(d.date)), LQ.kv([...LQ.CMS.map(([, label, color, f]) => [label, pct(d[f]), 0, color]), ['Overnight volume, Tk crore', LQ.fmt(d.on_amount), 0, null, 'total'], ['Short notice volume, Tk crore', ok(d.sn_amount) ? LQ.fmt(d.sn_amount) : '0'], ['All tenors volume, Tk crore', LQ.fmt(d.all_amount)]])], X, W));
 });
 dash.draw('ylegend', (el) => {
   const s = dash.data('yield_insts'); el.replaceChildren(); if (s.status !== 'ok') return;
