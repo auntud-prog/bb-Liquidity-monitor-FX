@@ -22,7 +22,8 @@ window.__rerun = rerun;
 let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(rerun, 150); });
 })();
 </script></head>
-<body><div id="dash-root"><style>
+<body><div id="dash-root"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<style>
 
 .lq *, .lq *::before, .lq *::after { box-sizing: border-box; }
 .lq { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-xl); }
@@ -262,6 +263,12 @@ html, body { background: #FAF8F6; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lq { --ttl-fg: #13294B; } }
 :root[data-theme="dark"] .lq { --ttl-fg: #13294B; }
 .lq #kpi-lend { display: none !important; }
+/* fonts: Merriweather titles, IBM Plex Sans text; tiles keep their original fonts */
+html body, html body .lq, html body .lq *, html body .lq svg text { font-family: "IBM Plex Sans", "Trebuchet MS", "Lucida Grande", sans-serif !important; }
+html body .lq h1, html body .lq h2, html body .lq h2 * { font-family: "Merriweather", Georgia, serif !important; }
+html body .lq h1 { font-weight: 700 !important; }
+html body .lq #kpis, html body .lq #kpis * { font-family: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", sans-serif !important; }
+html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgia, "Times New Roman", Times, serif !important; }
 </style>
 
 <div class="lq">
