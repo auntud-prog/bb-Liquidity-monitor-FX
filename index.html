@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bangladesh Money Market Liquidity</title><style>:root{--color-fg:#1B2A3A;--color-fg-muted:#5B6B7C;--color-bg:#fff;--color-panel:#fff;--color-border-line:#D8DEE6;--color-ok:#2F7D6D;--color-bad:#A4373A;--cds-chart-muted:#A9B7C6;--cds-chart-grid:#E9EDF2;--cds-chart-axis:#9AA7B5;--cds-text-secondary:#5B6B7C;--cds-radius:2px;--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:24px;--cds-pad-lg:16px;--cds-font-size-caption:12px;--cds-font-size-heading:18px;--cds-font-weight-medium:600;--cds-surface-popover:#fff;--cds-border:#D8DEE6;--cds-shadow-popover:0 4px 14px rgba(11,37,69,.12);--font-anthropic-serif:Georgia,'Times New Roman',serif;--font-anthropic-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
+<title>Bangladesh Market Liquidity</title><style>:root{--color-fg:#1B2A3A;--color-fg-muted:#5B6B7C;--color-bg:#fff;--color-panel:#fff;--color-border-line:#D8DEE6;--color-ok:#2F7D6D;--color-bad:#A4373A;--cds-chart-muted:#A9B7C6;--cds-chart-grid:#E9EDF2;--cds-chart-axis:#9AA7B5;--cds-text-secondary:#5B6B7C;--cds-radius:2px;--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:24px;--cds-pad-lg:16px;--cds-font-size-caption:12px;--cds-font-size-heading:18px;--cds-font-weight-medium:600;--cds-surface-popover:#fff;--cds-border:#D8DEE6;--cds-shadow-popover:0 4px 14px rgba(11,37,69,.12);--font-anthropic-serif:Georgia,'Times New Roman',serif;--font-anthropic-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
 body{margin:0;padding:24px;background:#F4F6F9;-webkit-text-size-adjust:100%}
 @media (prefers-color-scheme: dark){body{background:#0D1522}:root{--color-bg:#0D1522;--cds-surface-popover:#131F31;--cds-border:#26364D}}
 @media (max-width:600px){body{padding:8px}}
@@ -170,7 +170,7 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
 <div class="lq">
   <header class="head" id="top">
     <div>
-      <h1>Bangladesh Money Market Liquidity</h1>
+      <h1>Bangladesh Market Liquidity</h1>
       <p class="sub">Open Market Operations from BB press releases, plus Treasury bill and bond auctions. Tk crore. Injection (+) adds liquidity to banks, absorption (&minus;) takes it out.</p>
       <p class="lede" id="finding">
         <span data-draw="finding">—</span>
@@ -179,9 +179,10 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
     <div class="ctl" id="window-control">
       <span>Period</span>
       <div class="seg" role="group" aria-label="Period">
-        <button type="button" data-win="1m" aria-pressed="false">1 month</button>
-        <button type="button" data-win="3m" aria-pressed="false">3 months</button>
-        <button type="button" data-win="all" aria-pressed="true">All</button>
+        <button type="button" data-win="1m" aria-pressed="false">1M</button>
+        <button type="button" data-win="3m" aria-pressed="false">3M</button>
+        <button type="button" data-win="6m" aria-pressed="false">6M</button>
+        <button type="button" data-win="1y" aria-pressed="true">1YR</button>
       </div>
       <span>Show</span>
       <div class="seg" role="group" aria-label="Which flows to show">
@@ -346,6 +347,7 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
 <script>
 // ---------- shared helpers on window ----------
 window.LQ = {
+  winMonths: () => ({ '1m': 1, '3m': 3, '6m': 6 })[dash.params().window] || 12,
   CM_INST: 'Call money (overnight)',
   tenorDays(n) { const m = String(n).match(/(\d+)-(Day|Year)/); return m ? (m[2] === 'Day' ? +m[1] : +m[1] * 365) : 99999; },
   w(el) { return el.clientWidth || (document.querySelector('#daily-chart .fig') || {}).clientWidth || (document.querySelector('.lq').clientWidth - 46); },
@@ -388,7 +390,7 @@ dash.calc('rows', {
     const omoDates = [...out.values()].map((r) => r.date).sort();
     const first = omoDates[0] || '0000', last = omoDates[omoDates.length - 1] || '0000';
     for (const g of gsec) {
-      if (g.date < first || g.date > last) continue;
+      if (g.date > last) continue;
       const k = g.date + '|' + g.instrument;
       const cur = out.get(k) || { date: g.date, instrument: g.instrument, family: g.family, offered: 0, maturity: 0, net: 0, source: 'BB auction results' };
       cur.offered += num(g.offered); cur.maturity += num(g.maturity); cur.net = cur.offered + cur.maturity;
@@ -419,11 +421,12 @@ dash.calc('daily', {
       source: [...new Set(v.map((r) => r.source))].join(', '),
     }), (r) => r.date);
     for (const x of by.values()) x.net = (withO ? x.net_omo : 0) + (withG ? x.net_gsec : 0);
-    let dates = [...by.keys()].sort();
-    const win = (dash.params().window) || 'all';
-    if (win !== 'all' && dates.length) {
+    const omoFirst = rows.filter((r) => !gsecFam.has(r.family)).map((r) => r.date).sort()[0] || '0000';
+    let dates = [...by.keys()].sort().filter((d) => show === 'gsec' || d >= omoFirst);
+    const months = LQ.winMonths();
+    if (dates.length) {
       const last = new Date(dates[dates.length - 1] + 'T00:00:00Z');
-      last.setUTCMonth(last.getUTCMonth() - (win === '1m' ? 1 : 3));
+      last.setUTCMonth(last.getUTCMonth() - months);
       const cut = last.toISOString().slice(0, 10);
       dates = dates.filter((d) => d > cut);
     }
@@ -474,13 +477,13 @@ dash.calc('families', {
 <script>
 dash.calc('callmoney_view', {
   title: 'Call money market per day, period shown',
-  description: 'From BB’s daily interbank money market statement: overnight amount, highest, lowest and average rate and deals, plus total amount and amount-weighted average rate across all tenors. 1 month and 3 months count back from the latest day.',
+  description: 'From BB’s daily interbank money market statement: overnight amount, highest, lowest and average rate and deals, plus total amount and amount-weighted average rate across all tenors. 1M, 3M, 6M and 1YR count back from the latest day.',
   inputs: ['callmoney'],
   fn: (cm) => {
     const n = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
     let rows = cm.map((r) => ({ date: r.date, on_amount: n(r.on_amount), on_high: n(r.on_high), on_low: n(r.on_low), on_avg: n(r.on_avg), on_deals: n(r.on_deals), all_amount: n(r.all_amount), all_wavg: n(r.all_wavg), all_deals: n(r.all_deals) })).filter((r) => r.on_avg !== null).sort((a, b) => (a.date < b.date ? -1 : 1));
-    const win = dash.params().window || 'all';
-    if (win !== 'all' && rows.length) { const c = new Date(rows[rows.length - 1].date + 'T00:00:00Z'); c.setUTCMonth(c.getUTCMonth() - (win === '1m' ? 1 : 3)); const cut = c.toISOString().slice(0, 10); rows = rows.filter((r) => r.date > cut); }
+    const months = LQ.winMonths();
+    if (rows.length) { const c = new Date(rows[rows.length - 1].date + 'T00:00:00Z'); c.setUTCMonth(c.getUTCMonth() - months); const cut = c.toISOString().slice(0, 10); rows = rows.filter((r) => r.date > cut); }
     return rows;
   },
 });
@@ -577,7 +580,7 @@ dash.calc('gsec_upcoming', {
 <script>
 // ---------- period buttons ----------
 document.querySelectorAll('[data-win]').forEach((b) => {
-  b.addEventListener('click', () => dash.setParams({ window: b.dataset.win === 'all' ? null : b.dataset.win }));
+  b.addEventListener('click', () => dash.setParams({ window: b.dataset.win === '1y' ? null : b.dataset.win }));
 });
 document.addEventListener('click', (ev) => {
   if (ev.target.closest && ev.target.closest('.fig svg')) return;
@@ -606,7 +609,7 @@ dash.onData(() => {
   const sh = dash.params().show || 'both';
   document.querySelectorAll('.lq').forEach((r) => { r.classList.toggle('show-omo', sh === 'omo'); r.classList.toggle('show-gsec', sh === 'gsec'); });
   document.querySelectorAll('[data-show]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.show === sh)));
-  const w = dash.params().window || 'all';
+  const w = dash.params().window || '1y';
   document.querySelectorAll('[data-win]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.win === w)));
 });
 </script>
@@ -986,5 +989,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of Bangladesh Money Market Liquidity, built 02 Dec 2026, 13:42 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of Bangladesh Market Liquidity, built 02 Dec 2026, 13:52 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
