@@ -125,6 +125,11 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .kpi .l { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
 .lq .kpi .v { font-size: 30px; color: var(--lq-ink); }
 .lq .kpi .v.pos { color: var(--color-ok); } .lq .kpi .v.neg { color: var(--color-bad); }
+.lq .kpi { background: linear-gradient(160deg, var(--lq-navy) 0%, var(--lq-navy-2) 100%); border: 0; border-top: 3px solid var(--lq-accent); color: #FFFFFF; }
+.lq .kpi .l { color: #C9D4E2; }
+.lq .kpi .v { color: #FFFFFF; }
+.lq .kpi .v.pos { color: #9CC3EE; } .lq .kpi .v.neg { color: #E2C08F; }
+.lq .kpi .n { color: #AFBCCB; white-space: pre-line; line-height: 1.45; }
 .lq thead th { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; font-weight: 600; color: var(--lq-muted); border-bottom: 1px solid var(--lq-ink); }
 .lq tbody tr:hover td { background: rgba(62,106,158,.06); }
 .lq .btn { background: var(--lq-navy-2); border-color: var(--lq-navy-2); color: #fff; }
@@ -217,7 +222,7 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
     <div class="kpi" id="kpi-gsec">
       <div class="l">Govt bills &amp; bonds net, period shown</div>
       <div class="v" data-draw="k-gsec" data-source="summary" data-field="gsec_net" data-row="0">—</div>
-      <div class="n" data-draw="k-gsec-n">—</div>
+      <div class="n" data-draw="k-gsec-n" title="BB's auction results do not include T-Bond redemption dates or amounts, so bond repayments are not in this net.">—</div>
     </div>
     <div class="kpi" id="kpi-sdf">
       <div class="l">Parked at BB via SDF, average per day</div>
@@ -422,6 +427,10 @@ dash.calc('daily', {
       net_omo: d3.sum(v.filter((r) => !gsecFam.has(r.family)), (r) => r.net),
       net_gsec: d3.sum(v.filter((r) => gsecFam.has(r.family)), (r) => r.net),
       gsec_issued: -d3.sum(v.filter((r) => gsecFam.has(r.family)), (r) => r.offered),
+      bills_issued: -d3.sum(v.filter((r) => r.family === 'T-Bills'), (r) => r.offered),
+      bonds_issued: -d3.sum(v.filter((r) => r.family === 'T-Bonds'), (r) => r.offered),
+      bills_matured: d3.sum(v.filter((r) => r.family === 'T-Bills'), (r) => r.maturity),
+      bonds_matured: d3.sum(v.filter((r) => r.family === 'T-Bonds'), (r) => r.maturity),
       gsec_matured: d3.sum(v.filter((r) => gsecFam.has(r.family)), (r) => r.maturity),
       sdf_placed: -d3.sum(v.filter((r) => r.family === 'SDF'), (r) => r.offered),
       lending: d3.sum(v.filter((r) => lending.has(r.family)), (r) => r.offered),
@@ -441,7 +450,7 @@ dash.calc('daily', {
     return dates.map((d) => {
       const x = by.get(d); cum += x.net;
       const r2 = (v) => Math.round(v * 100) / 100;
-      return { date: d, net: r2(x.net), net_omo: r2(x.net_omo), net_gsec: r2(x.net_gsec), gsec_issued: r2(x.gsec_issued), gsec_matured: r2(x.gsec_matured), cum: r2(cum), sdf_placed: x.sdf_placed, lending: Math.round(x.lending * 100) / 100, bb_reported: reported.has(d) ? reported.get(d) : null, source: x.source };
+      return { date: d, net: r2(x.net), net_omo: r2(x.net_omo), net_gsec: r2(x.net_gsec), gsec_issued: r2(x.gsec_issued), gsec_matured: r2(x.gsec_matured), bills_issued: r2(x.bills_issued), bonds_issued: r2(x.bonds_issued), bills_matured: r2(x.bills_matured), bonds_matured: r2(x.bonds_matured), cum: r2(cum), sdf_placed: x.sdf_placed, lending: Math.round(x.lending * 100) / 100, bb_reported: reported.has(d) ? reported.get(d) : null, source: x.source };
     });
   },
 });
@@ -459,7 +468,7 @@ dash.calc('summary', {
       latest_date: last.date, latest_net: last.net, cum_net: last.cum, days: daily.length,
       first_date: daily[0].date,
       inj_days: daily.filter((d) => d.net > 0).length, abs_days: daily.filter((d) => d.net < 0).length,
-      gsec_net: Math.round(d3.sum(daily, (d) => d.net_gsec)), gsec_issued: Math.round(d3.sum(daily, (d) => d.gsec_issued)), gsec_matured: Math.round(d3.sum(daily, (d) => d.gsec_matured)),
+      gsec_net: Math.round(d3.sum(daily, (d) => d.net_gsec)), gsec_issued: Math.round(d3.sum(daily, (d) => d.gsec_issued)), gsec_matured: Math.round(d3.sum(daily, (d) => d.gsec_matured)), bills_issued: Math.round(d3.sum(daily, (d) => d.bills_issued)), bonds_issued: Math.round(d3.sum(daily, (d) => d.bonds_issued)), bills_matured: Math.round(d3.sum(daily, (d) => d.bills_matured)), bonds_matured: Math.round(d3.sum(daily, (d) => d.bonds_matured)),
       avg_sdf: Math.round(d3.mean(daily, (d) => d.sdf_placed)), avg_lending: Math.round(d3.mean(daily, (d) => d.lending)),
       max_abs: minD.net, max_abs_date: minD.date, max_inj: maxD.net, max_inj_date: maxD.date,
     }];
@@ -636,7 +645,7 @@ dash.draw('k-latest-date', (el) => { const s = S(); if (s.status !== 'ok' || !s.
 dash.draw('k-cum', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.sfmt(s.data[0].cum_net), sign(s.data[0].cum_net)); });
 dash.draw('k-days', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, `${LQ.dayShort(LQ.parse(r.first_date))} to ${LQ.day(LQ.parse(r.latest_date))}, ${r.days} days`); });
 dash.draw('k-gsec', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.sfmt(s.data[0].gsec_net), sign(s.data[0].gsec_net)); });
-dash.draw('k-gsec-n', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, `Issued ${LQ.fmt(r.gsec_issued)}, bills repaid ${LQ.fmt(r.gsec_matured)}`); });
+dash.draw('k-gsec-n', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, `T-Bills: issued ${LQ.fmt(r.bills_issued)}, repaid ${LQ.fmt(r.bills_matured)}\nT-Bonds: issued ${LQ.fmt(r.bonds_issued)}, repaid ${r.bonds_matured ? LQ.fmt(r.bonds_matured) : 'n/a'}`); });
 dash.draw('k-sdf', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.fmt(s.data[0].avg_sdf)); });
 dash.draw('k-lend', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.fmt(s.data[0].avg_lending)); });
 dash.draw('lendkey', (el) => { el.style.background = 'var(--lq-series)'; });
@@ -1001,5 +1010,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of Bangladesh Market Liquidity, built 02 Dec 2026, 16:10 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of Bangladesh Market Liquidity, built 02 Dec 2026, 16:17 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
