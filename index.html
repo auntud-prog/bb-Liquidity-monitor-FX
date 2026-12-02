@@ -645,7 +645,8 @@ dash.draw('finding', (el) => {
   const r = s.data[0];
   const facts = [
     [`${r.days}`, `operating days to ${LQ.dayShort(LQ.parse(r.latest_date))}`],
-    [`${r.inj_days} / ${r.abs_days}`, 'injection / absorption days'],
+    [`${r.inj_days}`, 'days of net injection'],
+    [`${r.abs_days}`, 'days of net absorption'],
     [`${LQ.fmt(Math.abs(r.max_abs))}`, `largest absorption, ${LQ.dayShort(LQ.parse(r.max_abs_date))}`],
   ];
   el.replaceChildren(...facts.map(([v, t]) => { const sp = document.createElement('span'); sp.className = 'fact'; const b = document.createElement('b'); b.textContent = v; sp.append(b, ' ' + t); return sp; }));
