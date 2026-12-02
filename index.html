@@ -255,15 +255,14 @@ html, body { background: #FAF8F6; }
 .lq h2 * { font-weight: 700 !important; }
 .lq .card h2, .lq section h2, .lq h2 { font-size: 16px; letter-spacing: .06em; font-weight: 700 !important; color: var(--ttl); margin-bottom: 8px; }
 .lq .kpi .l { font-size: 14px; }
-.lq { --ttl: #13294B; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lq { --ttl: #DCE6F5; } }
-:root[data-theme="dark"] .lq { --ttl: #DCE6F5; }
+.lq { --ttl: #E3120B; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lq { --ttl: #FF5A4E; } }
+:root[data-theme="dark"] .lq { --ttl: #FF5A4E; }
 .lq .kpi .l { color: var(--ttl); }
 .lq.show-gsec #kpi-gsec { display: none; }
 .lq { --ttl-fg: #FFFFFF; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lq { --ttl-fg: #13294B; } }
 :root[data-theme="dark"] .lq { --ttl-fg: #13294B; }
-.lq .card h2 { display: inline-block; background: var(--ttl); color: var(--ttl-fg); padding: 7px 14px; border-radius: 2px; line-height: 1.3; }
 .lq #kpi-lend { display: none !important; }
 </style>
 
@@ -1063,7 +1062,7 @@ if (!LQ._instClose) { LQ._instClose = true;
   document.addEventListener('pointerdown', (e) => { document.querySelectorAll('.lq details.instpick[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.lq details.instpick[open]').forEach((d) => { d.open = false; d.querySelector('summary').focus(); }); });
 }
-LQ.INST_COLORS = ['var(--lq-c2)', 'var(--lq-c3)', '#B4573A', '#6E8B3D', 'var(--lq-c5)', '#7A5C99', '#C9A227', 'var(--lq-c1)', 'var(--lq-c4)', '#3E6E8E'];
+LQ.INST_COLORS = ['var(--lq-c2)', 'var(--lq-c3)', '#5B8DB8', '#6E8B3D', 'var(--lq-c5)', '#7A5C99', '#C9A227', 'var(--lq-c1)', 'var(--lq-c4)', '#3E6E8E'];
 dash.draw('inst-sum', (el) => { const sel = LQ.instSel(), cm = sel.includes(LQ.CM_INST); el.textContent = LQ.instIsAll() ? 'All instruments' + (cm ? ' + call money' : '') : sel.length === 1 ? sel[0] : `${sel.length} instruments selected`; });
 dash.draw('inst-pick', (box) => {
   const names = LQ.instNames();
