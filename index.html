@@ -180,6 +180,49 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq h1 { font-family: "Trebuchet MS", "Lucida Grande", sans-serif; font-weight: 400; letter-spacing: 0; }
 :root { --font-anthropic-sans: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; --font-anthropic-serif: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", sans-serif; }
 html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th, .lq td, .lq b, .lq strong { font-family: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", sans-serif !important; font-weight: 400 !important; font-style: normal; }
+/* ---------- warm research palette: off-white, espresso, teal, bronze ---------- */
+.lq {
+  --lq-navy: #4B2C1D; --lq-navy-2: #12647E; --lq-soft: #FFFBF3; --lq-ink: #31373D; --lq-muted: #6E645D; --lq-rule: #E6DED6;
+  --lq-page: #FAF8F6; --lq-paper: #FFFFFF; --lq-accent: #936846; --lq-series: #1B8096; --lq-series-2: #CFC6BD; --lq-net: #4B2C1D;
+  --lq-c1: #4B2C1D; --lq-c2: #1B8096; --lq-c3: #936846; --lq-c4: #8C8279; --lq-c5: #8FC3CE; --lq-c6: #35210D;
+  --color-ok: #1B8096; --color-bad: #936846; --cds-chart-grid: #EEE8E2; --cds-chart-axis: #A99E94;
+  --hd-bg: #FFFBF3; --hd-fg: #4B2C1D; --hd-muted: #6E645D; --hd-line: rgba(75,44,29,.22); --hd-on: #12647E; --hd-on-fg: #FFFFFF;
+  --ec-paper: #FFFFFF; --ec-red: #1B8096; --ec-ink: #4B2C1D; --ec-grey: #6E645D; --ec-hair: #E6DED6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lq {
+    --lq-navy: #F1EAE3; --lq-navy-2: #4FB3C8; --lq-soft: #2A221C; --lq-ink: #ECE6E0; --lq-muted: #B5A89C; --lq-rule: #3A3029;
+    --lq-page: #1A1512; --lq-paper: #231C17; --lq-accent: #C99A6E; --lq-series: #4FB3C8; --lq-series-2: #5A4E45; --lq-net: #F1EAE3;
+    --lq-c1: #F1EAE3; --lq-c2: #4FB3C8; --lq-c3: #C99A6E; --lq-c4: #A0958B; --lq-c5: #9FD3DE; --lq-c6: #E0C2A2;
+    --color-ok: #4FB3C8; --color-bad: #C99A6E; --cds-chart-grid: #2E2620; --cds-chart-axis: #7D7066;
+    --hd-bg: #231C17; --hd-fg: #F1EAE3; --hd-muted: #B5A89C; --hd-line: rgba(241,234,227,.25); --hd-on: #4FB3C8; --hd-on-fg: #1A1512;
+    --ec-paper: #231C17; --ec-red: #4FB3C8; --ec-ink: #F1EAE3; --ec-grey: #B5A89C; --ec-hair: #3A3029;
+  }
+}
+:root[data-theme="dark"] .lq {
+  --lq-navy: #F1EAE3; --lq-navy-2: #4FB3C8; --lq-soft: #2A221C; --lq-ink: #ECE6E0; --lq-muted: #B5A89C; --lq-rule: #3A3029;
+  --lq-page: #1A1512; --lq-paper: #231C17; --lq-accent: #C99A6E; --lq-series: #4FB3C8; --lq-series-2: #5A4E45; --lq-net: #F1EAE3;
+  --lq-c1: #F1EAE3; --lq-c2: #4FB3C8; --lq-c3: #C99A6E; --lq-c4: #A0958B; --lq-c5: #9FD3DE; --lq-c6: #E0C2A2;
+  --color-ok: #4FB3C8; --color-bad: #C99A6E; --cds-chart-grid: #2E2620; --cds-chart-axis: #7D7066;
+  --hd-bg: #231C17; --hd-fg: #F1EAE3; --hd-muted: #B5A89C; --hd-line: rgba(241,234,227,.25); --hd-on: #4FB3C8; --hd-on-fg: #1A1512;
+  --ec-paper: #231C17; --ec-red: #4FB3C8; --ec-ink: #F1EAE3; --ec-grey: #B5A89C; --ec-hair: #3A3029;
+}
+.lq > .head { background: var(--hd-bg); color: var(--hd-fg); border-bottom: 2px solid var(--lq-accent); }
+.lq > .head h1 { color: var(--hd-fg); }
+.lq > .head .sub, .lq > .head .ctl { color: var(--hd-muted); }
+.lq > .head .lede { color: var(--hd-fg); }
+.lq > .head .lede#finding .fact { color: var(--hd-muted); border-left-color: var(--hd-line); }
+.lq > .head .lede#finding .fact b { color: var(--hd-fg); }
+.lq > .head .seg { border-color: var(--hd-line); }
+.lq > .head .seg button { color: var(--hd-fg); }
+.lq > .head .seg button[aria-pressed="true"] { background: var(--hd-on); color: var(--hd-on-fg); }
+.lq h2 { color: var(--lq-navy-2); }
+.lq .card { border-top: 2px solid var(--lq-navy); box-shadow: none; }
+.lq tbody tr:hover td { background: rgba(27,128,150,.06); }
+.lq .btn { background: var(--lq-navy-2); border-color: var(--lq-navy-2); color: #fff; }
+html, body { background: #FAF8F6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body, :root:not([data-theme="light"]) { background: #1A1512; } }
+:root[data-theme="dark"], :root[data-theme="dark"] body { background: #1A1512; }
 </style>
 
 <div class="lq">
