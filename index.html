@@ -821,7 +821,7 @@ LQ.CMS = [
   ['wavg', 'All tenors, weighted average', 'var(--lq-c3)', 'all_wavg', 2, null],
 ];
 LQ.SER = {
-  daily: [['inj', 'Net injection', 'var(--color-ok)', ''], ['abs', 'Net absorption', 'var(--color-bad)', ''], ['cum', 'Cumulative (right axis)', 'var(--color-fg)', 'line']],
+  daily: [['inj', 'Net injection', 'var(--color-ok)', ''], ['abs', 'Net absorption', 'var(--color-bad)', ''], ['cum', 'Cumulative', 'var(--color-fg)', 'line']],
   cm: LQ.CMS.map(([k, label, color]) => [k, label, color, 'line']),
   gsec: [['auction', 'Auction amount', 'var(--color-bad)', ''], ['maturity', 'Maturity amount', 'var(--color-ok)', ''], ['net_borrowing', 'Net borrowing', 'var(--lq-net)', '']],
   inst: [['offered', 'Offered / issued', 'var(--lq-series)', ''], ['maturity', 'Maturity', 'var(--cds-chart-muted)', ''], ['net', 'Net', 'var(--color-fg)', 'dot']],
