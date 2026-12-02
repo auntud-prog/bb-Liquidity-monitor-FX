@@ -227,6 +227,21 @@ html, body { background: #FAF8F6; }
 .lq.show-gsec > * { order: 2; }
 .lq.show-gsec > .head, .lq.show-gsec > .tabs, .lq.show-gsec > #kpis, .lq.show-gsec > #daily-chart { order: 0; }
 .lq.show-gsec > #gsec { order: 1; }
+.lq .instpick { position: relative; }
+.lq .instpick > summary { list-style: none; cursor: pointer; font-size: 14px; padding: 7px 30px 7px 12px; border: 1px solid var(--lq-rule); background: var(--lq-paper); color: var(--lq-ink); min-width: 220px; position: relative; }
+.lq .instpick > summary::-webkit-details-marker { display: none; }
+.lq .instpick > summary::after { content: '\25BE'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--lq-muted); }
+.lq .instlist { position: absolute; left: 0; right: auto; text-align: left; z-index: 20; margin-top: 4px; background: var(--lq-paper); border: 1px solid var(--lq-rule); box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 6px 0; max-height: 340px; overflow: auto; min-width: 260px; }
+.lq .instlist label { display: flex; justify-content: flex-start; gap: 8px; align-items: center; padding: 5px 14px; font-size: 14px; cursor: pointer; color: var(--lq-ink); white-space: nowrap; }
+.lq .instlist label:hover { background: var(--lq-soft); }
+.lq .instlist input { accent-color: var(--lq-navy-2); width: 15px; height: 15px; padding: 0; margin: 0; flex: none; }
+.lq .insttools { display: flex; justify-content: flex-end; padding: 2px 10px 6px; border-bottom: 1px solid var(--lq-rule); margin-bottom: 4px; }
+.lq .insttools button { font: inherit; font-size: 12px; background: none; border: 0; color: var(--lq-navy-2); cursor: pointer; padding: 2px 4px; }
+.lq .instkey { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13px; color: var(--lq-ink); align-items: center; }
+.lq .instkey i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.lq .instcm-h { margin-top: 18px; color: var(--lq-ink); }
+.lq #instrument.inst-mix .inst-cm-key { display: flex; }
+@media (max-width: 600px) { .lq .instpick > summary { min-width: 0; } }
 </style>
 
 <div class="lq">
@@ -299,9 +314,9 @@ html, body { background: #FAF8F6; }
     <div class="head">
       <div>
         <h2>Instrument history</h2>
-        <p class="note">Offered / issued amount (up), maturities (down) and net (dot) for one instrument. Pick "Call money (overnight)" for the daily overnight call money amount with its average and all-tenor weighted average rates.</p>
+        <p class="note">Offered / issued amount (up), maturities (down) and net (dot). Tick one or more instruments in the list; with several, bars stack by instrument and the dot is their combined net. Tick "Call money (overnight)" for the daily overnight call money amount with its rates.</p>
       </div>
-      <select class="dash-select" data-draw="inst-pick" aria-label="Instrument"></select>
+      <details class="instpick"><summary data-draw="inst-sum">Instruments</summary><div class="instlist" data-draw="inst-pick" role="group" aria-label="Instruments"></div></details>
     </div>
     <div class="fig short" data-draw="inst" data-source="rows"></div>
     <div class="legend sertog inst-omo-key" data-draw="key-inst" data-source="series_hide"></div>
@@ -999,17 +1014,29 @@ dash.draw('gsecup', (tb) => {
   for (const r of s.data) { const tr = document.createElement('tr'); tr.dataset.key = r.key; [LQ.day(LQ.parse(r.auction_date)), r.instrument, LQ.fmt(r.amount), r.maturing === null ? 'n/a' : LQ.fmt(r.maturing)].forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === 3 && r.maturing === null) td.title = 'T-Bond maturity dates are not in BB\u2019s auction data.'; tr.append(td); }); tb.append(tr); }
   if (!s.data.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.textContent = 'No auctions in BB\u2019s calendar for the next 4 weeks.'; tr.append(td); tb.append(tr); }
 });
-dash.draw('inst-pick', (sel) => {
+LQ.instNames = () => {
   const s = dash.data('rows');
   const names = s.status === 'ok' ? [...d3.rollup(s.data, (v) => d3.sum(v, (r) => Math.abs(r.offered) + Math.abs(r.maturity)), (r) => r.instrument)].sort((a, b) => b[1] - a[1]).map((d) => d[0]) : [];
   if (names.length) names.push(LQ.CM_INST);
-  const top = names[0] || '';
+  return names;
+};
+LQ.instSel = () => { const names = LQ.instNames(); const p = (dash.params().instrument || '').split('|').filter((n) => names.includes(n)); return p.length ? p : names.slice(0, 1); };
+LQ.INST_COLORS = ['var(--lq-c2)', 'var(--lq-c3)', 'var(--lq-c1)', 'var(--lq-c5)', 'var(--lq-c4)', 'var(--lq-c6)', '#B4573A', '#6E8B3D', '#7A5C99', '#C9A227'];
+dash.draw('inst-sum', (el) => { const sel = LQ.instSel(); el.textContent = sel.length === 1 ? sel[0] : `${sel.length} instruments selected`; });
+dash.draw('inst-pick', (box) => {
+  const names = LQ.instNames();
   const pri = 'CASFI', rank = (n) => { const c = (n.trim()[0] || '').toUpperCase(), i = pri.indexOf(c); return i >= 0 ? i : pri.length; };
   names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }));
-  const cur = dash.params().instrument || top;
-  sel.replaceChildren(...names.map((n) => new Option(n, n)));
-  sel.value = cur;
-  sel.onchange = () => dash.setParams({ instrument: sel.value });
+  const cur = new Set(LQ.instSel());
+  const set = (arr) => dash.setParams({ instrument: arr.length ? arr.join('|') : null });
+  const tools = document.createElement('div'); tools.className = 'insttools';
+  const clr = document.createElement('button'); clr.type = 'button'; clr.textContent = 'Reset'; clr.onclick = () => set([]);
+  tools.append(clr);
+  box.replaceChildren(tools, ...names.map((n) => {
+    const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = cur.has(n);
+    c.onchange = () => { const nx = new Set(LQ.instSel()); if (c.checked) nx.add(n); else nx.delete(n); set(names.filter((x) => nx.has(x))); };
+    l.append(c, ' ' + n); return l;
+  }));
 });
 
 function drawInstCallMoney(el, days) {
@@ -1038,29 +1065,48 @@ function drawInstCallMoney(el, days) {
 dash.draw('inst', (el) => {
   const s = dash.data('rows'), dd = dash.data('daily');
   if (s.status !== 'ok' || dd.status !== 'ok' || !dd.data.length) return failed(el, s.status !== 'ok' ? s : dd);
-  const names = [...d3.rollup(s.data, (v) => d3.sum(v, (r) => Math.abs(r.offered) + Math.abs(r.maturity)), (r) => r.instrument)].sort((a, b) => b[1] - a[1]).map((d) => d[0]);
-  const inst = dash.params().instrument || names[0];
-  const card = el.closest('#instrument'); if (card) card.classList.toggle('inst-cm', inst === LQ.CM_INST);
-  if (inst === LQ.CM_INST) return drawInstCallMoney(el, dd.data);
-  const byDate = new Map(s.data.filter((r) => r.instrument === inst).map((r) => [r.date, r]));
-  const data = dd.data.map((d) => { const r = byDate.get(d.date); return { date: d.date, offered: r ? r.offered : 0, maturity: r ? r.maturity : 0, net: r ? r.net : 0, has: !!r }; });
+  const picked = LQ.instSel();
+  const hasCm = picked.includes(LQ.CM_INST), insts = picked.filter((n) => n !== LQ.CM_INST);
+  const card = el.closest('#instrument'); if (card) { card.classList.toggle('inst-cm', hasCm && !insts.length); card.classList.toggle('inst-mix', hasCm && insts.length > 0); }
   el.replaceChildren();
+  if (!insts.length) { if (hasCm) return drawInstCallMoney(el, dd.data); return; }
+  const col = new Map(insts.map((n, i) => [n, insts.length === 1 ? null : LQ.INST_COLORS[i % LQ.INST_COLORS.length]]));
+  const idx = new Map(); for (const r of s.data) if (col.has(r.instrument)) idx.set(r.date + '|' + r.instrument, r);
+  const data = dd.data.map((d) => { const parts = insts.map((n) => { const r = idx.get(d.date + '|' + n); return { n, offered: r ? r.offered : 0, maturity: r ? r.maturity : 0, net: r ? r.net : 0, has: !!r }; });
+    return { date: d.date, parts, offered: d3.sum(parts, (p) => p.offered), maturity: d3.sum(parts, (p) => p.maturity), net: d3.sum(parts, (p) => p.net), has: parts.some((p) => p.has) }; });
   const W = LQ.w(el), H = 260, m = { t: 10, r: 10, b: 28, l: 56 };
   const x = d3.scaleBand().domain(data.map((d) => d.date)).range([m.l, W - m.r]).padding(0.25);
   const on = (k) => LQ.on('inst', k); const ks = ['offered', 'maturity', 'net'].filter(on); if (!ks.length) return LQ.noneShown(el);
-  const lo = d3.min(data, (d) => Math.min(0, ...ks.map((k) => d[k]))), hi = d3.max(data, (d) => Math.max(0, ...ks.map((k) => d[k])));
-  const y = d3.scaleLinear().domain([lo, hi || 1]).nice().range([H - m.b, m.t]);
-  const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', `History of ${inst}`);
+  const top = (d) => Math.max(0, on('offered') ? d3.sum(d.parts, (p) => Math.max(0, p.offered)) : 0, on('maturity') ? d3.sum(d.parts, (p) => Math.max(0, p.maturity)) : 0, on('net') ? d.net : 0);
+  const bot = (d) => Math.min(0, on('offered') ? d3.sum(d.parts, (p) => Math.min(0, p.offered)) : 0, on('maturity') ? d3.sum(d.parts, (p) => Math.min(0, p.maturity)) : 0, on('net') ? d.net : 0);
+  const y = d3.scaleLinear().domain([d3.min(data, bot), d3.max(data, top) || 1]).nice().range([H - m.b, m.t]);
+  const label = insts.length === 1 ? insts[0] : insts.join(', ');
+  const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', `History of ${label}`);
   svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(d3.format(',.0f'))).call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
   svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(dateTicks(x, data, W)).tickFormat((d) => LQ.dayShort(LQ.parse(d))).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
   svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
-  const bar = (v) => ({ y: y(Math.max(0, v)), h: Math.abs(y(v) - y(0)) });
   const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (d) => `translate(${x(d.date)},0)`);
-  if (on('offered')) g.append('rect').attr('width', x.bandwidth()).attr('y', (d) => bar(d.offered).y).attr('height', (d) => bar(d.offered).h).style('fill', 'var(--lq-series)');
-  if (on('maturity')) g.append('rect').attr('width', x.bandwidth()).attr('y', (d) => bar(d.maturity).y).attr('height', (d) => bar(d.maturity).h).style('fill', 'var(--cds-chart-muted)');
-  g.filter((d) => d.has && on('net')).append('circle').attr('cx', x.bandwidth() / 2).attr('cy', (d) => y(d.net)).attr('r', 3.5).style('fill', 'var(--color-fg)');
+  const stack = (sel, key, base) => sel.each(function (d) {
+    let up = 0, dn = 0; const gg = d3.select(this);
+    for (const p of d.parts) { const v = p[key]; if (!v) continue; const y0 = v > 0 ? up : dn, y1 = y0 + v; if (v > 0) up = y1; else dn = y1;
+      gg.append('rect').attr('width', x.bandwidth()).attr('y', y(Math.max(y0, y1))).attr('height', Math.abs(y(y0) - y(y1))).style('fill', col.get(p.n) || base).style('opacity', col.get(p.n) && key === 'maturity' ? 0.55 : 1); }
+  });
+  if (on('offered')) stack(g, 'offered', 'var(--lq-series)');
+  if (on('maturity')) stack(g, 'maturity', 'var(--cds-chart-muted)');
+  g.filter((d) => d.has && on('net')).append('circle').attr('cx', x.bandwidth() / 2).attr('cy', (d) => y(d.net)).attr('r', 3.5).style('fill', 'var(--color-fg)').style('stroke', 'var(--lq-paper)').attr('stroke-width', insts.length > 1 ? 1 : 0);
   g.append('rect').attr('x', -x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => d.has ? [LQ.day(LQ.parse(d.date)), { note: inst + ', Tk crore' }, LQ.kv([['Offered / issued', LQ.sfmt(d.offered), 0, 'var(--lq-series)'], ['Maturity', LQ.sfmt(d.maturity), 0, 'var(--cds-chart-muted)'], ['Net', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)', 'total']])] : [LQ.day(LQ.parse(d.date)), { note: inst + ' not in that day\u2019s release' }]));
+    .call((sel) => hoverTips(el, sel, (d) => {
+      if (!d.has) return [LQ.day(LQ.parse(d.date)), { note: (insts.length === 1 ? insts[0] : 'None of the selected instruments') + ' not in that day\u2019s release' }];
+      if (insts.length === 1) return [LQ.day(LQ.parse(d.date)), { note: insts[0] + ', Tk crore' }, LQ.kv([['Offered / issued', LQ.sfmt(d.offered), 0, 'var(--lq-series)'], ['Maturity', LQ.sfmt(d.maturity), 0, 'var(--cds-chart-muted)'], ['Net', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)', 'total']])];
+      return [LQ.day(LQ.parse(d.date)), { note: 'Net by instrument, Tk crore' }, LQ.kv([...d.parts.filter((p) => p.has).map((p) => [p.n, LQ.sfmt(p.net), LQ.sg(p.net), col.get(p.n)]), ['Offered / issued, total', LQ.sfmt(d.offered), 0, null, 'total'], ['Maturity, total', LQ.sfmt(d.maturity)], ['Net, total', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)']])];
+    }));
+  if (insts.length > 1) {
+    const lg = document.createElement('div'); lg.className = 'instkey';
+    for (const n of insts) { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = col.get(n); sp.append(i, n); lg.append(sp); }
+    const nt = document.createElement('span'); nt.className = 'note'; nt.textContent = 'Solid: offered / issued; faded: maturity.'; lg.append(nt);
+    el.append(lg);
+  }
+  if (hasCm) { const h = document.createElement('p'); h.className = 'note instcm-h'; h.textContent = LQ.CM_INST; const sub = document.createElement('div'); el.append(h, sub); drawInstCallMoney(sub, dd.data); }
 });
 </script>
 
