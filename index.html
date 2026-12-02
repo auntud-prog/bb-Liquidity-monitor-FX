@@ -253,8 +253,12 @@ html, body { background: #FAF8F6; }
 .lq .kpi .v.split b { font-family: Georgia, "Times New Roman", Times, serif !important; font-weight: 400 !important; }
 .lq .kpi .v.split small { font-size: 12px; color: var(--ec-grey); font-family: inherit; letter-spacing: 0; margin-top: 2px; white-space: nowrap; }
 .lq h2 * { font-weight: 700 !important; }
-.lq .card h2, .lq section h2, .lq h2 { font-size: 16px; letter-spacing: .06em; font-weight: 700 !important; color: var(--lq-navy); margin-bottom: 8px; }
+.lq .card h2, .lq section h2, .lq h2 { font-size: 16px; letter-spacing: .06em; font-weight: 700 !important; color: var(--ttl); margin-bottom: 8px; }
 .lq .kpi .l { font-size: 14px; }
+.lq { --ttl: #13294B; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lq { --ttl: #DCE6F5; } }
+:root[data-theme="dark"] .lq { --ttl: #DCE6F5; }
+.lq .kpi .l { color: var(--ttl); }
 </style>
 
 <div class="lq">
