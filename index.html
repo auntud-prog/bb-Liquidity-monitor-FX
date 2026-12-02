@@ -235,8 +235,9 @@ html, body { background: #FAF8F6; }
 .lq .instlist label { display: flex; justify-content: flex-start; gap: 8px; align-items: center; padding: 5px 14px; font-size: 14px; cursor: pointer; color: var(--lq-ink); white-space: nowrap; }
 .lq .instlist label:hover { background: var(--lq-soft); }
 .lq .instlist input { accent-color: var(--lq-navy-2); width: 15px; height: 15px; padding: 0; margin: 0; flex: none; }
-.lq .insttools { display: flex; justify-content: flex-end; padding: 2px 10px 6px; border-bottom: 1px solid var(--lq-rule); margin-bottom: 4px; }
-.lq .insttools button { font: inherit; font-size: 12px; background: none; border: 0; color: var(--lq-navy-2); cursor: pointer; padding: 2px 4px; }
+.lq .insttools { display: flex; justify-content: space-between; padding: 2px 10px 6px; border-bottom: 1px solid var(--lq-rule); margin-bottom: 4px; }
+.lq .insttools button { font: inherit; font-size: 13px; background: none; border: 0; color: var(--lq-navy-2); cursor: pointer; padding: 4px 6px; }
+.lq .insttools button.done { background: var(--lq-navy-2); color: #fff; padding: 4px 14px; }
 .lq .instkey { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13px; color: var(--lq-ink); align-items: center; }
 .lq .instkey i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
 .lq .instcm-h { margin-top: 18px; color: var(--lq-ink); }
@@ -1021,6 +1022,10 @@ LQ.instNames = () => {
   return names;
 };
 LQ.instSel = () => { const names = LQ.instNames(); const p = (dash.params().instrument || '').split('|').filter((n) => names.includes(n)); return p.length ? p : names.slice(0, 1); };
+if (!LQ._instClose) { LQ._instClose = true;
+  document.addEventListener('pointerdown', (e) => { document.querySelectorAll('.lq details.instpick[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.lq details.instpick[open]').forEach((d) => { d.open = false; d.querySelector('summary').focus(); }); });
+}
 LQ.INST_COLORS = ['var(--lq-c2)', 'var(--lq-c3)', 'var(--lq-c1)', 'var(--lq-c5)', 'var(--lq-c4)', 'var(--lq-c6)', '#B4573A', '#6E8B3D', '#7A5C99', '#C9A227'];
 dash.draw('inst-sum', (el) => { const sel = LQ.instSel(); el.textContent = sel.length === 1 ? sel[0] : `${sel.length} instruments selected`; });
 dash.draw('inst-pick', (box) => {
@@ -1031,7 +1036,8 @@ dash.draw('inst-pick', (box) => {
   const set = (arr) => dash.setParams({ instrument: arr.length ? arr.join('|') : null });
   const tools = document.createElement('div'); tools.className = 'insttools';
   const clr = document.createElement('button'); clr.type = 'button'; clr.textContent = 'Reset'; clr.onclick = () => set([]);
-  tools.append(clr);
+  const done = document.createElement('button'); done.type = 'button'; done.className = 'done'; done.textContent = 'Done'; done.onclick = () => { const d = box.closest('details'); if (d) d.open = false; };
+  tools.append(clr, done);
   box.replaceChildren(tools, ...names.map((n) => {
     const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = cur.has(n);
     c.onchange = () => { const nx = new Set(LQ.instSel()); if (c.checked) nx.add(n); else nx.delete(n); set(names.filter((x) => nx.has(x))); };
