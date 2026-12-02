@@ -121,10 +121,14 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .seg button[aria-pressed="true"] { background: var(--lq-navy-2); color: #fff; }
 .lq h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; font-weight: 600; color: var(--lq-series); margin-bottom: 6px; }
 .lq .card { border: 1px solid var(--lq-rule); border-top: 2px solid var(--lq-navy-2); padding: 20px 22px; box-shadow: 0 1px 2px rgba(11,37,69,.04); }
-.lq .kpi { background: var(--lq-soft); border: 1px solid var(--lq-rule); border-top: 3px solid var(--lq-series); padding: 16px 18px; }
-.lq .kpi .l { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; color: var(--lq-muted); }
-.lq .kpi .v { font-size: 30px; color: var(--lq-navy); }
-.lq .kpi .n { color: var(--lq-muted); border-top: 1px solid var(--lq-rule); padding-top: 6px; margin-top: 8px; }
+.lq { --ec-paper: #F6F3EC; --ec-red: #C8102E; --ec-ink: #121212; --ec-grey: #595959; --ec-hair: #CFC8BA; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lq { --ec-paper: #1C1B19; --ec-red: #E3334B; --ec-ink: #F2EFE8; --ec-grey: #AFA99E; --ec-hair: #3A3732; } }
+:root[data-theme="dark"] .lq { --ec-paper: #1C1B19; --ec-red: #E3334B; --ec-ink: #F2EFE8; --ec-grey: #AFA99E; --ec-hair: #3A3732; }
+.lq .kpi { position: relative; background: var(--ec-paper); border: 0; border-top: 1px solid var(--ec-ink); border-radius: 0; padding: 18px 16px 14px; }
+.lq .kpi::before { content: ""; position: absolute; top: -1px; left: 0; width: 44px; height: 6px; background: var(--ec-red); }
+.lq .kpi .l { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ec-ink); font-weight: 700 !important; margin-top: 4px; }
+.lq .kpi .v { font-family: Georgia, "Times New Roman", Times, serif !important; font-size: 34px; letter-spacing: -0.01em; color: var(--ec-ink); margin-top: 6px; }
+.lq .kpi .n { color: var(--ec-grey); font-size: 12px; border-top: 1px solid var(--ec-hair); padding-top: 7px; margin-top: 10px; }
 .lq .kpi .v.pos { color: var(--color-ok); } .lq .kpi .v.neg { color: var(--color-bad); }
 .lq .kpi .n { white-space: pre-line; line-height: 1.45; }
 .lq thead th { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; font-weight: 600; color: var(--lq-muted); border-bottom: 1px solid var(--lq-ink); }
@@ -1007,5 +1011,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of Bangladesh Money Market Depth, built 03 Dec 2026, 00:21 Dhaka time. OMO data to 2026-12-01, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of Bangladesh Money Market Depth, built 03 Dec 2026, 00:24 Dhaka time. OMO data to 2026-12-01, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
