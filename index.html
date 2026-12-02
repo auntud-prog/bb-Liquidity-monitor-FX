@@ -64,6 +64,11 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .tiptab td.neg { color: var(--color-bad); }
 .lq .tiptab tr.more td { color: var(--lq-muted); font-style: normal; text-align: left; padding-top: 2px; }
 .lq .tiptab tr.total td { border-top: 1px solid var(--lq-rule); padding-top: 4px; }
+.lq .tiptab.kv { margin-top: 4px; }
+.lq .tiptab.kv td:first-child { color: var(--lq-muted); }
+.lq .tiptab + .tiptab { margin-top: 8px; }
+.lq .tiptab i.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.lq .tip { min-width: 180px; }
 .lq .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
 .lq .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .lq .scroll { overflow-x: auto; max-height: 460px; overflow-y: auto; }
@@ -347,6 +352,8 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
 <script>
 // ---------- shared helpers on window ----------
 window.LQ = {
+  kv: (rows) => ({ kv: true, table: rows.filter(Boolean).map(([k, v, sgn, sw, cls]) => ({ cells: [k, v], signs: [0, sgn || 0], sw, cls })) }),
+  sg: (v) => (v === null || v === undefined || Math.abs(v) < 0.5 ? 0 : v),
   winMonths: () => ({ '1m': 1, '3m': 3, '6m': 6 })[dash.params().window] || 12,
   CM_INST: 'Call money (overnight)',
   tenorDays(n) { const m = String(n).match(/(\d+)-(Day|Year)/); return m ? (m[2] === 'Day' ? +m[1] : +m[1] * 365) : 99999; },
@@ -553,8 +560,8 @@ dash.calc('gsec_daily', {
   fn: (rows, daily) => {
     const keep = new Set(daily.map((d) => d.date)); const fams = LQ.gfams();
     const r2 = (v) => Math.round(v * 100) / 100;
-    return d3.rollups(rows.filter((r) => keep.has(r.date) && fams.has(r.family)), (v) => ({ auction: d3.sum(v, (r) => -r.offered), maturity: d3.sum(v, (r) => r.maturity), detail: v.map((r) => r.instrument + ': ' + [-r.offered ? 'auction ' + LQ.fmt2(-r.offered) : '', r.maturity ? 'maturity ' + LQ.fmt2(r.maturity) : ''].filter(Boolean).join(', ')) }), (r) => r.date)
-      .map(([date, x]) => ({ date, auction: r2(x.auction), maturity: r2(x.maturity), net_borrowing: r2(x.auction - x.maturity), detail: x.detail }))
+    return d3.rollups(rows.filter((r) => keep.has(r.date) && fams.has(r.family)), (v) => ({ auction: d3.sum(v, (r) => -r.offered), maturity: d3.sum(v, (r) => r.maturity), items: v.map((r) => ({ instrument: r.instrument, auction: -r.offered, maturity: r.maturity })).sort((a, b) => LQ.tenorDays(a.instrument) - LQ.tenorDays(b.instrument)), detail: v.map((r) => r.instrument + ': ' + [-r.offered ? 'auction ' + LQ.fmt2(-r.offered) : '', r.maturity ? 'maturity ' + LQ.fmt2(r.maturity) : ''].filter(Boolean).join(', ')) }), (r) => r.date)
+      .map(([date, x]) => ({ date, auction: r2(x.auction), maturity: r2(x.maturity), net_borrowing: r2(x.auction - x.maturity), detail: x.detail, items: x.items }))
       .filter((d) => d.auction || d.maturity).sort((a, b) => (a.date < b.date ? -1 : 1));
   },
 });
@@ -653,11 +660,13 @@ function hoverTips(el, sel, linesOf, xOf, W, yOf) {
     linesOf(d).forEach((l, i) => {
       if (l && typeof l === 'object' && l.table) {
         const tb = document.createElement('table'); tb.className = 'tiptab';
-        const tr0 = document.createElement('tr'); l.head.forEach((h) => { const th = document.createElement('th'); th.textContent = h; tr0.append(th); }); tb.append(tr0);
-        for (const row of l.table) { const tr = document.createElement('tr'); if (row.cls) tr.className = row.cls; row.cells.forEach((c, j) => { const td = document.createElement('td'); td.textContent = c; if (row.signs && row.signs[j]) td.className = row.signs[j] > 0 ? 'pos' : 'neg'; if (row.span && j === 0) td.colSpan = row.span; tr.append(td); }); tb.append(tr); }
+        if (l.kv) tb.classList.add('kv');
+        if (l.head) { const tr0 = document.createElement('tr'); l.head.forEach((h) => { const th = document.createElement('th'); th.textContent = h; tr0.append(th); }); tb.append(tr0); }
+        for (const row of l.table) { const tr = document.createElement('tr'); if (row.cls) tr.className = row.cls; row.cells.forEach((c, j) => { const td = document.createElement('td'); if (j === 0 && row.sw) { const i0 = document.createElement('i'); i0.className = 'sw'; i0.style.background = row.sw; td.append(i0); } td.append(c); if (row.signs && row.signs[j]) td.classList.add(row.signs[j] > 0 ? 'pos' : 'neg'); if (row.span && j === 0) td.colSpan = row.span; tr.append(td); }); tb.append(tr); }
         t.append(tb); return;
       }
-      const x = document.createElement('div'); x.textContent = l; if (i === 0) x.className = 'tiphead'; t.append(x);
+      if (l && typeof l === 'object' && l.note) { const x = document.createElement('div'); x.className = 'tipsum'; x.textContent = l.note; t.append(x); return; }
+      const x = document.createElement('div'); x.textContent = l; x.className = i === 0 ? 'tiphead' : 'tipsum'; t.append(x);
     });
     const mid = r.left + r.width / 2 - b.left;
     if (mid > b.width / 2) { t.style.right = Math.max(0, b.right - r.left + 4) + 'px'; } else { t.style.left = Math.max(0, r.right - b.left + 4) + 'px'; }
@@ -748,7 +757,7 @@ dash.draw('daily', (el) => {
         if (all.length > 1) rows.push({ cls: 'total', cells: ['Total', f(tot.o), f(tot.m), f(tot.n)], signs: [0, 0, 0, sg(tot.n)] });
         return { table: rows, head: ['Tk crore', 'Offered', 'Maturity', 'Net'] };
       };
-      hoverTips(el, sel, (d) => { const tb = table(d); const sum = `Net ${LQ.sfmt(d.net)}` + (sh === 'both' ? ` (OMO ${LQ.sfmt(d.net_omo)}, T-Bills/T-Bonds ${LQ.sfmt(d.net_gsec)})` : '') + ` · Cumulative ${LQ.sfmt(d.cum)}`; return [LQ.day(LQ.parse(d.date)), sum, ...(tb ? [tb] : [])]; }); });
+      hoverTips(el, sel, (d) => { const tb = table(d); return [LQ.day(LQ.parse(d.date)), LQ.kv([['Net, Tk crore', LQ.sfmt(d.net), LQ.sg(d.net), d.net >= 0 ? 'var(--color-ok)' : 'var(--color-bad)'], sh === 'both' && ['OMO', LQ.sfmt(d.net_omo), LQ.sg(d.net_omo)], sh === 'both' && ['T-Bills / T-Bonds', LQ.sfmt(d.net_gsec), LQ.sg(d.net_gsec)], ['Cumulative', LQ.sfmt(d.cum), 0, 'var(--color-fg)']]), ...(tb ? [tb] : [])]; }); });
 });
 
 dash.draw('families', (el) => {
@@ -766,7 +775,7 @@ dash.draw('families', (el) => {
     .style('fill', (d) => (d.net >= 0 ? 'var(--color-ok)' : 'var(--color-bad)'));
   g.append('text').attr('x', (d) => (d.net >= 0 ? x(d.net) + 6 : x(0) + 6)).attr('y', rowH / 2).attr('dy', '0.35em').text((d) => LQ.sfmt(d.net));
   svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', H).style('stroke', 'var(--cds-chart-axis)');
-  g.append('rect').attr('width', W).attr('height', rowH).attr('fill', 'transparent').call((sel) => hoverTips(el, sel, (d) => [d.family, `Offered ${LQ.sfmt(d.offered)} crore`, `Maturity ${LQ.sfmt(d.maturity)} crore`, `Net ${LQ.sfmt(d.net)} crore`], (d) => (d.net >= 0 ? x(d.net) : x(0)), W, (d) => m.t + data.indexOf(d) * rowH + rowH));
+  g.append('rect').attr('width', W).attr('height', rowH).attr('fill', 'transparent').call((sel) => hoverTips(el, sel, (d) => [d.family, { note: 'Period shown, Tk crore' }, LQ.kv([['Offered / issued', LQ.sfmt(d.offered)], ['Maturity', LQ.sfmt(d.maturity)], ['Net', LQ.sfmt(d.net), LQ.sg(d.net), null, 'total']])], (d) => (d.net >= 0 ? x(d.net) : x(0)), W, (d) => m.t + data.indexOf(d) * rowH + rowH));
 });
 
 dash.draw('sdflend', (el) => {
@@ -783,7 +792,7 @@ dash.draw('sdflend', (el) => {
   g.append('rect').attr('x', x1('sdf')).attr('width', x1.bandwidth()).attr('y', (d) => y(d.sdf_placed)).attr('height', (d) => y(0) - y(d.sdf_placed)).style('fill', 'var(--cds-chart-muted)');
   g.append('rect').attr('x', x1('lend')).attr('width', x1.bandwidth()).attr('y', (d) => y(d.lending)).attr('height', (d) => y(0) - y(d.lending)).style('fill', 'var(--lq-series)');
   g.append('rect').attr('x', -x0.step() * x0.padding() / 2).attr('width', x0.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => [LQ.day(LQ.parse(d.date)), `SDF placed ${LQ.fmt(d.sdf_placed)}`, `BB lending ${LQ.fmt(d.lending)}`]));
+    .call((sel) => hoverTips(el, sel, (d) => [LQ.day(LQ.parse(d.date)), LQ.kv([['SDF placed', LQ.fmt(d.sdf_placed), 0, 'var(--cds-chart-muted)'], ['BB lending', LQ.fmt(d.lending), 0, 'var(--lq-series)']])]));
 });
 
 dash.draw('cm-kpis', (el) => {
@@ -810,7 +819,7 @@ dash.draw('cmchart', (el) => {
   if (on('on')) svg.append('path').datum(data).attr('fill', 'none').style('stroke', 'var(--lq-c1)').attr('stroke-width', 2.2).attr('d', d3.line().x(X).y((d) => y(d.on_avg)));
   const step = data.length > 1 ? (W - m.l - m.r) / (data.length - 1) : 20;
   svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => X(d) - step / 2).attr('width', step).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => [LQ.day(LQ.parse(d.date)), `Overnight rate ${d.on_avg.toFixed(2)}%`, `Weighted average rate ${d.all_wavg.toFixed(2)}%`, `Overnight volume ${LQ.fmt2(d.on_amount)} crore`, `All tenors volume ${LQ.fmt2(d.all_amount)} crore`], X, W));
+    .call((sel) => hoverTips(el, sel, (d) => [LQ.day(LQ.parse(d.date)), LQ.kv([['Overnight rate', d.on_avg.toFixed(2) + '%', 0, 'var(--lq-c1)'], ['Weighted average, all tenors', d.all_wavg.toFixed(2) + '%', 0, 'var(--lq-c3)'], ['Overnight volume, Tk crore', LQ.fmt(d.on_amount), 0, null, 'total'], ['All tenors volume, Tk crore', LQ.fmt(d.all_amount)]])], X, W));
 });
 dash.draw('ylegend', (el) => {
   const s = dash.data('yield_insts'); el.replaceChildren(); if (s.status !== 'ok') return;
@@ -839,7 +848,7 @@ dash.draw('ychart', (el) => {
   }
   const pts = svg.append('g').selectAll('circle').data(data).join('circle').attr('cx', (d) => x(LQ.parse(d.date))).attr('cy', (d) => y(d.yield)).attr('r', 3.5).style('fill', (d) => LQ.ycol(d.color)).style('stroke', 'var(--lq-paper)').attr('stroke-width', 1);
   svg.append('g').selectAll('circle').data(data).join('circle').attr('cx', (d) => x(LQ.parse(d.date))).attr('cy', (d) => y(d.yield)).attr('r', 9).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => [d.instrument, LQ.day(LQ.parse(d.date)), `Cut-off yield ${d.yield.toFixed(4)}%`, `Accepted ${LQ.fmt2(d.face)} crore`], (d) => x(LQ.parse(d.date)), W));
+    .call((sel) => hoverTips(el, sel, (d) => [d.instrument, { note: 'Auction of ' + LQ.day(LQ.parse(d.date)) }, LQ.kv([['Cut-off yield', d.yield.toFixed(4) + '%', 0, LQ.ycol(d.color)], ['Accepted, Tk crore', LQ.fmt(d.face)]])], (d) => x(LQ.parse(d.date)), W));
 });
 dash.draw('ycurve', (el) => {
   const s = dash.data('yield_curve'); if (s.status !== 'ok' || !s.data.length) return failed(el, s);
@@ -861,7 +870,7 @@ dash.draw('ycurve', (el) => {
   svg.append('g').selectAll('circle').data(data.filter(() => on('latest'))).join('circle').attr('cx', (d) => x(d.instrument)).attr('cy', (d) => y(d.latest)).attr('r', 4.5).style('fill', (d) => (stale(d) ? 'var(--lq-paper)' : 'var(--lq-c1)')).style('stroke', 'var(--lq-c1)').attr('stroke-width', 2);
   const step = data.length > 1 ? x.step() : W;
   svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.instrument) - step / 2).attr('width', step).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => [d.instrument, `Latest ${d.latest.toFixed(4)}% (${LQ.day(LQ.parse(d.latest_date))})` + (stale(d) ? ', not auctioned since' : ''), d.earlier === null ? 'No auction three months earlier' : `Earlier ${d.earlier.toFixed(4)}% (${LQ.day(LQ.parse(d.earlier_date))})`], (d) => x(d.instrument), W));
+    .call((sel) => hoverTips(el, sel, (d) => [d.instrument, { table: [{ cells: ['Latest', LQ.dayShort(LQ.parse(d.latest_date)), d.latest.toFixed(4) + '%'], sw: 'var(--lq-c1)' }, d.earlier === null ? { cells: ['Three months earlier', '–', '–'], sw: 'var(--lq-c3)' } : { cells: ['Three months earlier', LQ.dayShort(LQ.parse(d.earlier_date)), d.earlier.toFixed(4) + '%'], sw: 'var(--lq-c3)' }, ...(d.earlier === null ? [] : [{ cls: 'total', cells: ['Change', '', `${d.latest - d.earlier >= 0 ? '+' : '\u2212'}${Math.round(Math.abs(d.latest - d.earlier) * 100)} bp`] }])], head: ['', 'Auction', 'Cut-off'] }, ...(stale(d) ? [{ note: 'Not auctioned for over two months' }] : [])], (d) => x(d.instrument), W));
 });
 dash.draw('ytable', (tb) => {
   const s = dash.data('yield_table'); tb.replaceChildren(); if (s.status !== 'ok') return;
@@ -890,7 +899,10 @@ dash.draw('gsecchart', (el) => {
   const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (d) => `translate(${x(d.date)},0)`);
   for (const [k, c] of keys) g.append('rect').attr('x', xi(k)).attr('width', xi.bandwidth()).attr('y', (d) => y(Math.max(d[k], 0))).attr('height', (d) => Math.abs(y(d[k]) - y(0))).style('fill', c);
   g.append('rect').attr('x', -x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => [LQ.day(LQ.parse(d.date)), `Auction amount ${LQ.fmt2(d.auction)}`, `Maturity amount ${LQ.fmt2(d.maturity)}`, `Net borrowing ${LQ.fmt2(d.net_borrowing)}`, ...d.detail]));
+    .call((sel) => hoverTips(el, sel, (d) => { const f = (v) => (Math.abs(v) < 0.5 ? '–' : LQ.fmt(v)); const it = d.items || [];
+      const rows = it.map((r) => ({ cells: [r.instrument, f(r.auction), f(r.maturity), LQ.sfmt(-(r.auction - r.maturity))], signs: [0, 0, 0, LQ.sg(-(r.auction - r.maturity))] }));
+      if (it.length > 1) rows.push({ cls: 'total', cells: ['Total', f(d.auction), f(d.maturity), LQ.sfmt(-d.net_borrowing)], signs: [0, 0, 0, LQ.sg(-d.net_borrowing)] });
+      return [LQ.day(LQ.parse(d.date)), LQ.kv([['Auction amount', LQ.fmt(d.auction), 0, 'var(--color-bad)'], ['Maturity amount', LQ.fmt(d.maturity), 0, 'var(--color-ok)'], ['Net borrowing', LQ.fmt(d.net_borrowing), 0, 'var(--lq-net)']]), ...(it.length ? [{ table: rows, head: ['Tk crore', 'Auction', 'Maturity', 'Net'] }] : [])]; }));
 });
 dash.draw('gsectenor', (tb) => {
   const s = dash.data('gsec_tenor'); tb.replaceChildren(); if (s.status !== 'ok') return;
@@ -940,7 +952,7 @@ function drawInstCallMoney(el, days) {
   const cx = (d) => x(d.date) + x.bandwidth() / 2;
   for (const [k, c] of [['rate', 'var(--lq-c1)'], ['wavg', 'var(--lq-c3)']].filter((e) => on(e[0]))) svg.append('path').datum(data).attr('d', d3.line().defined((d) => d[k] !== null).x(cx).y((d) => y2(d[k]))).style('fill', 'none').style('stroke', c).style('stroke-width', 2);
   svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.date) - x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => d.amt === null ? [LQ.day(LQ.parse(d.date)), 'No call money statement that day'] : [LQ.day(LQ.parse(d.date)) + ' · Call money', `Overnight amount ${LQ.fmt2(d.amt)} crore`, `Overnight rate ${d.rate.toFixed(2)}%`, `Weighted average rate, all tenors ${d.wavg === null ? 'n/a' : d.wavg.toFixed(2) + '%'}`, `All tenors amount ${d.all === null ? 'n/a' : LQ.fmt2(d.all) + ' crore'}`]));
+    .call((sel) => hoverTips(el, sel, (d) => d.amt === null ? [LQ.day(LQ.parse(d.date)), { note: 'No call money statement that day' }] : [LQ.day(LQ.parse(d.date)), LQ.kv([['Overnight amount, Tk crore', LQ.fmt(d.amt), 0, 'var(--lq-series)'], ['Overnight rate', d.rate.toFixed(2) + '%', 0, 'var(--lq-c1)'], ['Weighted average, all tenors', d.wavg === null ? '–' : d.wavg.toFixed(2) + '%', 0, 'var(--lq-c3)'], ['All tenors amount, Tk crore', d.all === null ? '–' : LQ.fmt(d.all), 0, null, 'total']])]));
 }
 dash.draw('inst', (el) => {
   const s = dash.data('rows'), dd = dash.data('daily');
@@ -967,7 +979,7 @@ dash.draw('inst', (el) => {
   if (on('maturity')) g.append('rect').attr('width', x.bandwidth()).attr('y', (d) => bar(d.maturity).y).attr('height', (d) => bar(d.maturity).h).style('fill', 'var(--cds-chart-muted)');
   g.filter((d) => d.has && on('net')).append('circle').attr('cx', x.bandwidth() / 2).attr('cy', (d) => y(d.net)).attr('r', 3.5).style('fill', 'var(--color-fg)');
   g.append('rect').attr('x', -x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-    .call((sel) => hoverTips(el, sel, (d) => d.has ? [LQ.day(LQ.parse(d.date)) + ' · ' + inst, `Offered ${LQ.fmt2(d.offered)}`, `Maturity ${LQ.fmt2(d.maturity)}`, `Net ${LQ.sfmt(d.net)}`] : [LQ.day(LQ.parse(d.date)), 'Not in that day’s release']));
+    .call((sel) => hoverTips(el, sel, (d) => d.has ? [LQ.day(LQ.parse(d.date)), { note: inst + ', Tk crore' }, LQ.kv([['Offered / issued', LQ.sfmt(d.offered), 0, 'var(--lq-series)'], ['Maturity', LQ.sfmt(d.maturity), 0, 'var(--cds-chart-muted)'], ['Net', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)', 'total']])] : [LQ.day(LQ.parse(d.date)), { note: inst + ' not in that day\u2019s release' }]));
 });
 </script>
 
@@ -989,5 +1001,5 @@ dash.draw('table', (tb) => {
 </script>
 
 </div>
-<p class="snapnote">Read-only copy of Bangladesh Market Liquidity, built 02 Dec 2026, 13:52 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
+<p class="snapnote">Read-only copy of Bangladesh Market Liquidity, built 02 Dec 2026, 14:44 Dhaka time. OMO data to 2026-11-30, call money to 2026-12-01. All figures from Bangladesh Bank (bb.org.bd): Open Market Operations press releases, Treasury auction results and the interbank money market statement. Tk crore unless stated.</p>
 <script>window.__rerun()</script></body></html>
