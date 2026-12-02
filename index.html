@@ -315,7 +315,7 @@ html, body { background: #FAF8F6; }
     <div class="head">
       <div>
         <h2>Instrument history</h2>
-        <p class="note">Offered / issued amount (up), maturities (down) and net (dot). Tick one or more instruments in the list; with several, bars stack by instrument and the dot is their combined net. Tick "Call money (overnight)" for the daily overnight call money amount with its rates.</p>
+        <p class="note">Offered / issued amount (up), maturities (down) and net (dot). Tick one or more instruments in the list; with several, bars stack by instrument and the dot is their combined net. Tick "Call money (overnight)" to add the overnight call money amount as a bar (not counted in the net) and its rates as lines on the right axis, in the same chart.</p>
       </div>
       <details class="instpick"><summary data-draw="inst-sum">Instruments</summary><div class="instlist" data-draw="inst-pick" role="group" aria-label="Instruments"></div></details>
     </div>
@@ -1075,14 +1075,22 @@ dash.draw('inst', (el) => {
   const card = el.closest('#instrument'); if (card) { card.classList.toggle('inst-cm', hasCm && !insts.length); card.classList.toggle('inst-mix', hasCm && insts.length > 0); }
   el.replaceChildren();
   if (!insts.length) { if (hasCm) return drawInstCallMoney(el, dd.data); return; }
-  const col = new Map(insts.map((n, i) => [n, insts.length === 1 ? null : LQ.INST_COLORS[i % LQ.INST_COLORS.length]]));
+  const col = new Map(insts.map((n, i) => [n, insts.length === 1 && !hasCm ? null : LQ.INST_COLORS[i % LQ.INST_COLORS.length]]));
+  const cmc = LQ.INST_COLORS[insts.length % LQ.INST_COLORS.length];
+  const nn = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
+  const cmData = dash.data('callmoney'); const cmBy = new Map(hasCm && cmData.status === 'ok' ? cmData.data.map((r) => [r.date, { amt: nn(r.on_amount), rate: nn(r.on_avg), wavg: nn(r.all_wavg) }]) : []);
+  const onc = (k) => LQ.on('instcm', k);
   const idx = new Map(); for (const r of s.data) if (col.has(r.instrument)) idx.set(r.date + '|' + r.instrument, r);
   const data = dd.data.map((d) => { const parts = insts.map((n) => { const r = idx.get(d.date + '|' + n); return { n, offered: r ? r.offered : 0, maturity: r ? r.maturity : 0, net: r ? r.net : 0, has: !!r }; });
-    return { date: d.date, parts, offered: d3.sum(parts, (p) => p.offered), maturity: d3.sum(parts, (p) => p.maturity), net: d3.sum(parts, (p) => p.net), has: parts.some((p) => p.has) }; });
-  const W = LQ.w(el), H = 260, m = { t: 10, r: 10, b: 28, l: 56 };
+    const cm = cmBy.get(d.date) || null;
+    return { date: d.date, parts, cm, offered: d3.sum(parts, (p) => p.offered), maturity: d3.sum(parts, (p) => p.maturity), net: d3.sum(parts, (p) => p.net), has: parts.some((p) => p.has) || !!cm }; });
+  const cmAmt = (d) => (hasCm && onc('amt') && d.cm && d.cm.amt ? d.cm.amt : 0);
+  const rateVals = hasCm ? data.flatMap((d) => d.cm ? [onc('rate') ? d.cm.rate : null, onc('wavg') ? d.cm.wavg : null] : []).filter((v) => v !== null && !Number.isNaN(v)) : [];
+  const W = LQ.w(el), H = 260, m = { t: 10, r: rateVals.length ? 50 : 10, b: 28, l: 56 };
   const x = d3.scaleBand().domain(data.map((d) => d.date)).range([m.l, W - m.r]).padding(0.25);
-  const on = (k) => LQ.on('inst', k); const ks = ['offered', 'maturity', 'net'].filter(on); if (!ks.length) return LQ.noneShown(el);
-  const top = (d) => Math.max(0, on('offered') ? d3.sum(d.parts, (p) => Math.max(0, p.offered)) : 0, on('maturity') ? d3.sum(d.parts, (p) => Math.max(0, p.maturity)) : 0, on('net') ? d.net : 0);
+  const on = (k) => LQ.on('inst', k); const ks = ['offered', 'maturity', 'net'].filter(on); if (!ks.length && !hasCm) return LQ.noneShown(el);
+  const posBase = (d) => (on('offered') ? d3.sum(d.parts, (p) => Math.max(0, p.offered)) : 0) + (on('maturity') ? d3.sum(d.parts, (p) => Math.max(0, p.maturity)) : 0);
+  const top = (d) => Math.max(0, posBase(d) + cmAmt(d), on('maturity') ? d3.sum(d.parts, (p) => Math.max(0, p.maturity)) : 0, on('net') ? d.net : 0);
   const bot = (d) => Math.min(0, on('offered') ? d3.sum(d.parts, (p) => Math.min(0, p.offered)) : 0, on('maturity') ? d3.sum(d.parts, (p) => Math.min(0, p.maturity)) : 0, on('net') ? d.net : 0);
   const y = d3.scaleLinear().domain([d3.min(data, bot), d3.max(data, top) || 1]).nice().range([H - m.b, m.t]);
   const label = insts.length === 1 ? insts[0] : insts.join(', ');
@@ -1097,21 +1105,30 @@ dash.draw('inst', (el) => {
       gg.append('rect').attr('width', x.bandwidth()).attr('y', y(Math.max(y0, y1))).attr('height', Math.abs(y(y0) - y(y1))).style('fill', col.get(p.n) || base).style('opacity', col.get(p.n) && key === 'maturity' ? 0.55 : 1); }
   });
   if (on('offered')) stack(g, 'offered', 'var(--lq-series)');
+  if (hasCm && onc('amt')) g.filter((d) => cmAmt(d) > 0).append('rect').attr('width', x.bandwidth()).attr('y', (d) => y(posBase(d) + cmAmt(d))).attr('height', (d) => Math.abs(y(posBase(d)) - y(posBase(d) + cmAmt(d)))).style('fill', cmc).style('opacity', 0.75);
+  if (rateVals.length) {
+    const y2 = d3.scaleLinear().domain([d3.min(rateVals) - 0.1, d3.max(rateVals) + 0.1]).nice().range([H - m.b, m.t]);
+    svg.append('g').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(y2).ticks(5).tickSize(0).tickFormat((v) => v.toFixed(2) + '%')).call((gg) => gg.select('.domain').remove()).selectAll('text').attr('dx', '0.4em');
+    const cx = (d) => x(d.date) + x.bandwidth() / 2;
+    const line = (k, c, w) => svg.append('path').datum(data).attr('fill', 'none').style('stroke', c).attr('stroke-width', w).attr('d', d3.line().defined((d) => d.cm && d.cm[k] !== null && !Number.isNaN(d.cm[k])).x(cx).y((d) => y2(d.cm[k])));
+    if (onc('wavg')) line('wavg', 'var(--lq-c3)', 2);
+    if (onc('rate')) line('rate', 'var(--lq-c1)', 2.2);
+  }
   if (on('maturity')) stack(g, 'maturity', 'var(--cds-chart-muted)');
   g.filter((d) => d.has && on('net')).append('circle').attr('cx', x.bandwidth() / 2).attr('cy', (d) => y(d.net)).attr('r', 3.5).style('fill', 'var(--color-fg)').style('stroke', 'var(--lq-paper)').attr('stroke-width', insts.length > 1 ? 1 : 0);
   g.append('rect').attr('x', -x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
     .call((sel) => hoverTips(el, sel, (d) => {
       if (!d.has) return [LQ.day(LQ.parse(d.date)), { note: (insts.length === 1 ? insts[0] : 'None of the selected instruments') + ' not in that day\u2019s release' }];
-      if (insts.length === 1) return [LQ.day(LQ.parse(d.date)), { note: insts[0] + ', Tk crore' }, LQ.kv([['Offered / issued', LQ.sfmt(d.offered), 0, 'var(--lq-series)'], ['Maturity', LQ.sfmt(d.maturity), 0, 'var(--cds-chart-muted)'], ['Net', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)', 'total']])];
-      return [LQ.day(LQ.parse(d.date)), { note: 'Net by instrument, Tk crore' }, LQ.kv([...d.parts.filter((p) => p.has).map((p) => [p.n, LQ.sfmt(p.net), LQ.sg(p.net), col.get(p.n)]), ['Offered / issued, total', LQ.sfmt(d.offered), 0, null, 'total'], ['Maturity, total', LQ.sfmt(d.maturity)], ['Net, total', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)']])];
+      const cmRows = hasCm && d.cm ? [[LQ.CM_INST + ' amount', LQ.fmt(d.cm.amt), 0, cmc, 'total'], ['Overnight rate', d.cm.rate === null ? '—' : d.cm.rate.toFixed(2) + '%', 0, 'var(--lq-c1)'], ['Weighted average, all tenors', d.cm.wavg === null ? '—' : d.cm.wavg.toFixed(2) + '%', 0, 'var(--lq-c3)']] : [];
+      if (insts.length === 1 && !hasCm) return [LQ.day(LQ.parse(d.date)), { note: insts[0] + ', Tk crore' }, LQ.kv([['Offered / issued', LQ.sfmt(d.offered), 0, 'var(--lq-series)'], ['Maturity', LQ.sfmt(d.maturity), 0, 'var(--cds-chart-muted)'], ['Net', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)', 'total']])];
+      return [LQ.day(LQ.parse(d.date)), { note: 'Net by instrument, Tk crore' }, LQ.kv([...d.parts.filter((p) => p.has).map((p) => [p.n, LQ.sfmt(p.net), LQ.sg(p.net), col.get(p.n)]), ['Offered / issued, total', LQ.sfmt(d.offered), 0, null, 'total'], ['Maturity, total', LQ.sfmt(d.maturity)], ['Net, total', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)'], ...cmRows])];
     }));
-  if (insts.length > 1) {
+  if (insts.length > 1 || hasCm) {
     const lg = document.createElement('div'); lg.className = 'instkey';
-    for (const n of insts) { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = col.get(n); sp.append(i, n); lg.append(sp); }
+    for (const n of [...insts, ...(hasCm ? [LQ.CM_INST] : [])]) { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = n === LQ.CM_INST ? cmc : col.get(n); sp.append(i, n === LQ.CM_INST ? n + ' amount (excluded from net)' : n); lg.append(sp); }
     const nt = document.createElement('span'); nt.className = 'note'; nt.textContent = 'Solid: offered / issued; faded: maturity.'; lg.append(nt);
     el.append(lg);
   }
-  if (hasCm) { const h = document.createElement('p'); h.className = 'note instcm-h'; h.textContent = LQ.CM_INST; const sub = document.createElement('div'); el.append(h, sub); drawInstCallMoney(sub, dd.data); }
 });
 </script>
 
