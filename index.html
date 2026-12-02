@@ -233,6 +233,7 @@ html, body { background: #FAF8F6; }
 .lq .instpick > summary::after { content: '\25BE'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--lq-muted); }
 .lq .instlist { position: absolute; left: 0; right: auto; text-align: left; z-index: 20; margin-top: 4px; background: var(--lq-paper); border: 1px solid var(--lq-rule); box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 6px 0; max-height: 340px; overflow: auto; min-width: 260px; }
 .lq .instlist label { display: flex; justify-content: flex-start; gap: 8px; align-items: center; padding: 5px 14px; font-size: 14px; cursor: pointer; color: var(--lq-ink); white-space: nowrap; }
+.lq .instlist label.allopt { border-bottom: 1px solid var(--lq-rule); padding-bottom: 8px; margin-bottom: 4px; font-weight: 700 !important; }
 .lq .instlist label:hover { background: var(--lq-soft); }
 .lq .instlist input { accent-color: var(--lq-navy-2); width: 15px; height: 15px; padding: 0; margin: 0; flex: none; }
 .lq .insttools { display: flex; justify-content: space-between; padding: 2px 10px 6px; border-bottom: 1px solid var(--lq-rule); margin-bottom: 4px; }
@@ -315,7 +316,7 @@ html, body { background: #FAF8F6; }
     <div class="head">
       <div>
         <h2>Instrument history</h2>
-        <p class="note">Offered / issued amount (up), maturities (down) and net (dot). Tick one or more instruments in the list; with several, bars stack by instrument and the dot is their combined net. Tick "Call money (overnight)" to add the overnight call money amount as a bar (not counted in the net) and its rates as lines on the right axis, in the same chart.</p>
+        <p class="note">Offered / issued amount (up), maturities (down) and net (dot). Shows all instruments by default, so you see each day’s whole picture; or tick just the ones you want. With several, bars stack by instrument and the dot is their combined net. Tick "Call money (overnight)" to add the overnight call money amount as a bar (not counted in the net) and its rates as lines on the right axis, in the same chart.</p>
       </div>
       <details class="instpick"><summary data-draw="inst-sum">Instruments</summary><div class="instlist" data-draw="inst-pick" role="group" aria-label="Instruments"></div></details>
     </div>
@@ -1020,28 +1021,37 @@ LQ.instNames = () => {
   if (names.length) names.push(LQ.CM_INST);
   return names;
 };
-LQ.instSel = () => { const names = LQ.instNames(); const p = (dash.params().instrument || '').split('|').filter((n) => names.includes(n)); return p.length ? p : names.slice(0, 1); };
+LQ.instParam = () => (dash.params().instrument || 'ALL').split('|').filter(Boolean);
+LQ.instIsAll = () => { const names = LQ.instNames(); const p = LQ.instParam(); return p.includes('ALL') || !p.some((n) => names.includes(n) && n !== LQ.CM_INST) && !p.includes(LQ.CM_INST); };
+LQ.instSel = () => {
+  const names = LQ.instNames(), p = LQ.instParam(), cm = p.includes(LQ.CM_INST) && names.includes(LQ.CM_INST);
+  if (LQ.instIsAll()) return [...names.filter((n) => n !== LQ.CM_INST), ...(cm ? [LQ.CM_INST] : [])];
+  return names.filter((n) => p.includes(n));
+};
 if (!LQ._instClose) { LQ._instClose = true;
   document.addEventListener('pointerdown', (e) => { document.querySelectorAll('.lq details.instpick[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.lq details.instpick[open]').forEach((d) => { d.open = false; d.querySelector('summary').focus(); }); });
 }
-LQ.INST_COLORS = ['var(--lq-c2)', 'var(--lq-c3)', 'var(--lq-c1)', 'var(--lq-c5)', 'var(--lq-c4)', 'var(--lq-c6)', '#B4573A', '#6E8B3D', '#7A5C99', '#C9A227'];
-dash.draw('inst-sum', (el) => { const sel = LQ.instSel(); el.textContent = sel.length === 1 ? sel[0] : `${sel.length} instruments selected`; });
+LQ.INST_COLORS = ['var(--lq-c2)', 'var(--lq-c3)', '#B4573A', '#6E8B3D', 'var(--lq-c5)', '#7A5C99', '#C9A227', 'var(--lq-c1)', 'var(--lq-c4)', '#3E6E8E'];
+dash.draw('inst-sum', (el) => { const sel = LQ.instSel(), cm = sel.includes(LQ.CM_INST); el.textContent = LQ.instIsAll() ? 'All instruments' + (cm ? ' + call money' : '') : sel.length === 1 ? sel[0] : `${sel.length} instruments selected`; });
 dash.draw('inst-pick', (box) => {
   const names = LQ.instNames();
   const pri = 'CASFI', rank = (n) => { const c = (n.trim()[0] || '').toUpperCase(), i = pri.indexOf(c); return i >= 0 ? i : pri.length; };
   names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }));
-  const cur = new Set(LQ.instSel());
-  const set = (arr) => dash.setParams({ instrument: arr.length ? arr.join('|') : null });
+  const all = LQ.instIsAll(), p = LQ.instParam(), cur = new Set(all ? (p.includes(LQ.CM_INST) ? [LQ.CM_INST] : []) : LQ.instSel());
+  const set = (arr) => { const v = arr.filter(Boolean); dash.setParams({ instrument: !v.length || (v.length === 1 && v[0] === 'ALL') ? null : v.join('|') }); };
   const tools = document.createElement('div'); tools.className = 'insttools';
-  const clr = document.createElement('button'); clr.type = 'button'; clr.textContent = 'Reset'; clr.onclick = () => set([]);
+  const clr = document.createElement('button'); clr.type = 'button'; clr.textContent = 'Reset to All'; clr.onclick = () => set([]);
   const done = document.createElement('button'); done.type = 'button'; done.className = 'done'; done.textContent = 'Done'; done.onclick = () => { const d = box.closest('details'); if (d) d.open = false; };
   tools.append(clr, done);
-  box.replaceChildren(tools, ...names.map((n) => {
-    const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = cur.has(n);
-    c.onchange = () => { const nx = new Set(LQ.instSel()); if (c.checked) nx.add(n); else nx.delete(n); set(names.filter((x) => nx.has(x))); };
-    l.append(c, ' ' + n); return l;
-  }));
+  const mk = (text, checked, onchange, cls) => { const l = document.createElement('label'); if (cls) l.className = cls; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = checked; c.onchange = () => onchange(c.checked); l.append(c, ' ' + text); return l; };
+  const allBox = mk('All instruments', all, (on) => set(on ? ['ALL', ...(cur.has(LQ.CM_INST) ? [LQ.CM_INST] : [])] : (cur.has(LQ.CM_INST) ? [LQ.CM_INST] : [names.find((n) => n !== LQ.CM_INST)])), 'allopt');
+  box.replaceChildren(tools, allBox, ...names.map((n) => mk(n, cur.has(n), (on) => {
+    if (n === LQ.CM_INST) { const base = all ? ['ALL'] : [...cur].filter((x) => x !== LQ.CM_INST); return set(on ? [...base, n] : (base.length ? base : ['ALL'])); }
+    let nx = all ? new Set(cur.has(LQ.CM_INST) ? [LQ.CM_INST] : []) : new Set(cur);
+    if (on) nx.add(n); else nx.delete(n);
+    const picked = names.filter((x) => nx.has(x)); set(picked.some((x) => x !== LQ.CM_INST) ? picked : ['ALL', ...picked]);
+  })));
 });
 
 function drawInstCallMoney(el, days) {
@@ -1075,8 +1085,11 @@ dash.draw('inst', (el) => {
   const card = el.closest('#instrument'); if (card) { card.classList.toggle('inst-cm', hasCm && !insts.length); card.classList.toggle('inst-mix', hasCm && insts.length > 0); }
   el.replaceChildren();
   if (!insts.length) { if (hasCm) return drawInstCallMoney(el, dd.data); return; }
-  const col = new Map(insts.map((n, i) => [n, insts.length === 1 && !hasCm ? null : LQ.INST_COLORS[i % LQ.INST_COLORS.length]]));
-  const cmc = LQ.INST_COLORS[insts.length % LQ.INST_COLORS.length];
+  const isAll = LQ.instIsAll();
+  const famOf = new Map(s.data.map((r) => [r.instrument, r.family]));
+  const fams = [...new Set(insts.map((n) => famOf.get(n) || 'Other'))];
+  const col = new Map(insts.map((n, i) => [n, isAll ? LQ.INST_COLORS[fams.indexOf(famOf.get(n) || 'Other') % LQ.INST_COLORS.length] : insts.length === 1 && !hasCm ? null : LQ.INST_COLORS[i % LQ.INST_COLORS.length]]));
+  const cmc = isAll ? '#9BC9D4' : LQ.INST_COLORS[insts.length % LQ.INST_COLORS.length];
   const nn = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
   const cmData = dash.data('callmoney'); const cmBy = new Map(hasCm && cmData.status === 'ok' ? cmData.data.map((r) => [r.date, { amt: nn(r.on_amount), rate: nn(r.on_avg), wavg: nn(r.all_wavg) }]) : []);
   const onc = (k) => LQ.on('instcm', k);
@@ -1099,12 +1112,13 @@ dash.draw('inst', (el) => {
   svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(dateTicks(x, data, W)).tickFormat((d) => LQ.dayShort(LQ.parse(d))).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
   svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
   const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (d) => `translate(${x(d.date)},0)`);
-  const stack = (sel, key, base) => sel.each(function (d) {
+  const keysOn = ['offered', 'maturity'].filter(on);
+  g.each(function (d) {
     let up = 0, dn = 0; const gg = d3.select(this);
-    for (const p of d.parts) { const v = p[key]; if (!v) continue; const y0 = v > 0 ? up : dn, y1 = y0 + v; if (v > 0) up = y1; else dn = y1;
-      gg.append('rect').attr('width', x.bandwidth()).attr('y', y(Math.max(y0, y1))).attr('height', Math.abs(y(y0) - y(y1))).style('fill', col.get(p.n) || base).style('opacity', col.get(p.n) && key === 'maturity' ? 0.55 : 1); }
+    for (const key of keysOn) for (const p of d.parts) { const v = p[key]; if (!v) continue; const y0 = v > 0 ? up : dn, y1 = y0 + v; if (v > 0) up = y1; else dn = y1;
+      const base = key === 'offered' ? 'var(--lq-series)' : 'var(--cds-chart-muted)';
+      gg.append('rect').attr('width', x.bandwidth()).attr('y', y(Math.max(y0, y1))).attr('height', Math.abs(y(y0) - y(y1))).style('fill', col.get(p.n) || base).style('opacity', col.get(p.n) && key === 'maturity' ? 0.45 : 1); }
   });
-  if (on('offered')) stack(g, 'offered', 'var(--lq-series)');
   if (hasCm && onc('amt')) g.filter((d) => cmAmt(d) > 0).append('rect').attr('width', x.bandwidth()).attr('y', (d) => y(posBase(d) + cmAmt(d))).attr('height', (d) => Math.abs(y(posBase(d)) - y(posBase(d) + cmAmt(d)))).style('fill', cmc).style('opacity', 0.75);
   if (rateVals.length) {
     const y2 = d3.scaleLinear().domain([d3.min(rateVals) - 0.1, d3.max(rateVals) + 0.1]).nice().range([H - m.b, m.t]);
@@ -1114,19 +1128,19 @@ dash.draw('inst', (el) => {
     if (onc('wavg')) line('wavg', 'var(--lq-c3)', 2);
     if (onc('rate')) line('rate', 'var(--lq-c1)', 2.2);
   }
-  if (on('maturity')) stack(g, 'maturity', 'var(--cds-chart-muted)');
+
   g.filter((d) => d.has && on('net')).append('circle').attr('cx', x.bandwidth() / 2).attr('cy', (d) => y(d.net)).attr('r', 3.5).style('fill', 'var(--color-fg)').style('stroke', 'var(--lq-paper)').attr('stroke-width', insts.length > 1 ? 1 : 0);
   g.append('rect').attr('x', -x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
     .call((sel) => hoverTips(el, sel, (d) => {
       if (!d.has) return [LQ.day(LQ.parse(d.date)), { note: (insts.length === 1 ? insts[0] : 'None of the selected instruments') + ' not in that day\u2019s release' }];
       const cmRows = hasCm && d.cm ? [[LQ.CM_INST + ' amount', LQ.fmt(d.cm.amt), 0, cmc, 'total'], ['Overnight rate', d.cm.rate === null ? '—' : d.cm.rate.toFixed(2) + '%', 0, 'var(--lq-c1)'], ['Weighted average, all tenors', d.cm.wavg === null ? '—' : d.cm.wavg.toFixed(2) + '%', 0, 'var(--lq-c3)']] : [];
       if (insts.length === 1 && !hasCm) return [LQ.day(LQ.parse(d.date)), { note: insts[0] + ', Tk crore' }, LQ.kv([['Offered / issued', LQ.sfmt(d.offered), 0, 'var(--lq-series)'], ['Maturity', LQ.sfmt(d.maturity), 0, 'var(--cds-chart-muted)'], ['Net', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)', 'total']])];
-      return [LQ.day(LQ.parse(d.date)), { note: 'Net by instrument, Tk crore' }, LQ.kv([...d.parts.filter((p) => p.has).map((p) => [p.n, LQ.sfmt(p.net), LQ.sg(p.net), col.get(p.n)]), ['Offered / issued, total', LQ.sfmt(d.offered), 0, null, 'total'], ['Maturity, total', LQ.sfmt(d.maturity)], ['Net, total', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)'], ...cmRows])];
+      return [LQ.day(LQ.parse(d.date)), { note: 'Net by instrument, Tk crore' }, LQ.kv([...d.parts.filter((p) => p.has).sort((a, b) => Math.abs(b.net) - Math.abs(a.net)).map((p) => [p.n, LQ.sfmt(p.net), LQ.sg(p.net), col.get(p.n)]), ['Offered / issued, total', LQ.sfmt(d.offered), 0, null, 'total'], ['Maturity, total', LQ.sfmt(d.maturity)], ['Net, total', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)'], ...cmRows])];
     }));
   if (insts.length > 1 || hasCm) {
     const lg = document.createElement('div'); lg.className = 'instkey';
-    for (const n of [...insts, ...(hasCm ? [LQ.CM_INST] : [])]) { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = n === LQ.CM_INST ? cmc : col.get(n); sp.append(i, n === LQ.CM_INST ? n + ' amount (excluded from net)' : n); lg.append(sp); }
-    const nt = document.createElement('span'); nt.className = 'note'; nt.textContent = 'Solid: offered / issued; faded: maturity.'; lg.append(nt);
+    for (const n of [...(isAll ? fams : insts), ...(hasCm ? [LQ.CM_INST] : [])]) { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = n === LQ.CM_INST ? cmc : isAll ? LQ.INST_COLORS[fams.indexOf(n) % LQ.INST_COLORS.length] : col.get(n); sp.append(i, n === LQ.CM_INST ? n + ' amount (excluded from net)' : n); lg.append(sp); }
+    const nt = document.createElement('span'); nt.className = 'note'; nt.textContent = (isAll ? 'All instruments, coloured by family. ' : '') + 'Solid: offered / issued; faded: maturity.'; lg.append(nt);
     el.append(lg);
   }
 });
