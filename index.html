@@ -226,7 +226,7 @@ html, body { background: #FAF8F6; }
 .lq:not(.show-gsec) > #gsec { display: none; }
 .lq.show-gsec > * { order: 2; }
 .lq.show-gsec > .head, .lq.show-gsec > .tabs, .lq.show-gsec > #kpis, .lq.show-gsec > #daily-chart { order: 0; }
-.lq.show-gsec > #gsec { order: 1; }
+.lq.show-gsec > #gsec, .lq.show-gsec > #upcoming { order: 1; }
 .lq .instpick { position: relative; }
 .lq .instpick > summary { list-style: none; cursor: pointer; font-size: 14px; padding: 7px 30px 7px 12px; border: 1px solid var(--lq-rule); background: var(--lq-paper); color: var(--lq-ink); min-width: 220px; position: relative; }
 .lq .instpick > summary::-webkit-details-marker { display: none; }
@@ -356,21 +356,25 @@ html, body { background: #FAF8F6; }
     <p class="note">For each auction or maturity day: auction amount (cash banks paid for new securities, which takes liquidity out), maturity amount (face value the government repaid, which puts it back) and net borrowing (auction minus maturity; above zero drains liquidity, below zero injects it). T-Bond maturities use each bond's outstanding amount from BB's secondary market T-Bond list (gsom.bb.org.bd); coupon payments are not included.</p>
     <div class="fig short" data-draw="gsecchart" data-source="gsec_daily"></div>
     <div class="legend sertog" data-draw="key-gsec" data-source="series_hide"></div>
-    <div class="two" style="margin-top:var(--cds-gap-lg)">
+    <div style="margin-top:var(--cds-gap-lg)">
       <div class="scroll" id="gsec-tenor">
         <table data-source="gsec_tenor" data-row-key="instrument">
           <thead><tr><th data-field="instrument">Instrument</th><th data-field="issued">Auction amount</th><th data-field="matured">Maturity amount</th><th data-field="net_borrowing">Net borrowing</th></tr></thead>
           <tbody data-draw="gsectenor"></tbody>
         </table>
       </div>
-      <div class="scroll" id="gsec-upcoming">
+    </div>
+  </section>
+
+  <section class="card" id="upcoming">
+    <h2>Upcoming auctions</h2>
+    <div class="scroll" id="gsec-upcoming">
         <table data-source="gsec_upcoming" data-row-key="key">
           <thead><tr><th data-field="auction_date">Next auction</th><th data-field="instrument">Instrument (next 4 weeks)</th><th data-field="amount">Auction amount</th><th data-field="maturing">Maturing</th></tr></thead>
           <tbody data-draw="gsecup"></tbody>
         </table>
         <p class="note" style="margin-top:8px">Auction dates and amounts from Bangladesh Bank's published auction calendar (Tk crore). Maturing is the face value of the same T-Bill falling due on the settlement day after that auction; T-Bond maturities are not in BB's auction data.</p>
       </div>
-    </div>
   </section>
 
   <section class="card" id="history-table">
