@@ -317,7 +317,7 @@ html, body { background: #FAF8F6; }
         <button type="button" data-gtype="all" aria-pressed="true">Both</button>
       </div>
     </div>
-    <p class="note">For each auction or maturity day: auction amount (cash banks paid for new securities, which takes liquidity out), maturity amount (face value the government repaid, which puts it back) and net borrowing (auction minus maturity; above zero drains liquidity, below zero injects it). T-Bond redemptions and coupon payments are not published in the auction data, so T-Bonds show auctions only.</p>
+    <p class="note">For each auction or maturity day: auction amount (cash banks paid for new securities, which takes liquidity out), maturity amount (face value the government repaid, which puts it back) and net borrowing (auction minus maturity; above zero drains liquidity, below zero injects it). T-Bond maturities use each bond's outstanding amount from BB's secondary market T-Bond list (gsom.bb.org.bd); coupon payments are not included.</p>
     <div class="fig short" data-draw="gsecchart" data-source="gsec_daily"></div>
     <div class="legend sertog" data-draw="key-gsec" data-source="series_hide"></div>
     <div class="two" style="margin-top:var(--cds-gap-lg)">
