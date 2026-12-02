@@ -223,6 +223,10 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
 html, body { background: #FAF8F6; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body, :root:not([data-theme="light"]) { background: #1A1512; } }
 :root[data-theme="dark"], :root[data-theme="dark"] body { background: #1A1512; }
+.lq.show-omo > #gsec { display: none; }
+.lq.show-gsec > * { order: 2; }
+.lq.show-gsec > .head, .lq.show-gsec > .tabs, .lq.show-gsec > #kpis, .lq.show-gsec > #daily-chart { order: 0; }
+.lq.show-gsec > #gsec { order: 1; }
 </style>
 
 <div class="lq">
