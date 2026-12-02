@@ -112,7 +112,7 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 }
 .lq > .head { background: var(--lq-navy); color: #fff; padding: 28px 28px 24px; border-bottom: 3px solid var(--lq-accent); align-items: end; }
 .lq > .head h1 { color: #fff; font-size: clamp(26px, 3.6vw, 38px); }
-.lq > .head .sub { color: rgba(255,255,255,.72); }
+.lq > .head .sub { color: rgba(255,255,255,.72); max-width: 90ch; }
 .lq > .head .lede { color: rgba(255,255,255,.92); font-size: 16px; line-height: 1.5; }
 .lq > .head .ctl { color: rgba(255,255,255,.7); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
 .lq > .head .seg { border-color: rgba(255,255,255,.35); }
@@ -129,6 +129,10 @@ let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout
 .lq .kpi .l { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ec-ink); font-weight: 700 !important; margin-top: 4px; }
 .lq .kpi .v { font-family: Georgia, "Times New Roman", Times, serif !important; font-size: 34px; letter-spacing: -0.01em; color: var(--ec-ink); margin-top: 6px; }
 .lq .kpi .n { color: var(--ec-grey); font-size: 12px; border-top: 1px solid var(--ec-hair); padding-top: 7px; margin-top: 10px; }
+.lq > .head .lede#finding { display: flex; flex-wrap: wrap; gap: 6px 0; font-size: 14px; max-width: none; }
+.lq > .head .lede#finding .fact { padding: 0 16px; border-left: 1px solid rgba(255,255,255,.28); color: rgba(255,255,255,.78); }
+.lq > .head .lede#finding .fact:first-child { padding-left: 0; border-left: 0; }
+.lq > .head .lede#finding .fact b { color: #fff; font-size: 17px; margin-right: 2px; }
 .lq .kpi .v.pos { color: var(--color-ok); } .lq .kpi .v.neg { color: var(--color-bad); }
 .lq .kpi .n { white-space: pre-line; line-height: 1.45; }
 .lq thead th { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; font-weight: 600; color: var(--lq-muted); border-bottom: 1px solid var(--lq-ink); }
@@ -182,7 +186,7 @@ html, body, .lq, .lq *, .lq svg text, .lq input, .lq select, .lq button, .lq th,
   <header class="head" id="top">
     <div>
       <h1>Bangladesh Money Market Depth</h1>
-      <p class="sub">Open Market Operations from BB press releases, plus Treasury bill and bond auctions. Tk crore. Injection (+) adds liquidity to banks, absorption (&minus;) takes it out.</p>
+      <p class="sub">BB open market operations and Treasury auctions, in Tk crore. (+) adds liquidity, (&minus;) absorbs it.</p>
       <p class="lede" id="finding">
         <span data-draw="finding">—</span>
       </p>
@@ -639,7 +643,12 @@ const sign = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
 dash.draw('finding', (el) => {
   const s = S(); if (s.status !== 'ok' || !s.data.length) { el.textContent = '—'; return; }
   const r = s.data[0];
-  el.textContent = `Over ${r.days} operating days to ${LQ.day(LQ.parse(r.latest_date))}, ${({ both: 'BB operations and government securities', omo: 'BB operations', gsec: 'Government T-Bill and T-Bond auctions (net of repayments)' })[dash.params().show || 'both']} ${r.cum_net >= 0 ? 'added' : 'took out'} a net Tk ${LQ.fmt(Math.abs(r.cum_net))} crore (${r.inj_days} injection days, ${r.abs_days} absorption days)${(dash.params().show || 'both') === 'both' ? `; T-Bill and T-Bond auctions, net of bill and bond repayments, ${r.gsec_net <= 0 ? 'drained' : 'added'} Tk ${LQ.fmt(Math.abs(r.gsec_net))}` + " crore" : ''}. The biggest single-day absorption was Tk ${LQ.fmt(Math.abs(r.max_abs))} crore on ${LQ.dayShort(LQ.parse(r.max_abs_date))}; ${Math.abs(r.latest_net) < 0.5 ? 'the latest day had no net flow.' : `the latest day was a net ${r.latest_net >= 0 ? 'injection' : 'absorption'} of Tk ${LQ.fmt(Math.abs(r.latest_net))} crore.`}`;
+  const facts = [
+    [`${r.days}`, `operating days to ${LQ.dayShort(LQ.parse(r.latest_date))}`],
+    [`${r.inj_days} / ${r.abs_days}`, 'injection / absorption days'],
+    [`${LQ.fmt(Math.abs(r.max_abs))}`, `largest absorption, ${LQ.dayShort(LQ.parse(r.max_abs_date))}`],
+  ];
+  el.replaceChildren(...facts.map(([v, t]) => { const sp = document.createElement('span'); sp.className = 'fact'; const b = document.createElement('b'); b.textContent = v; sp.append(b, ' ' + t); return sp; }));
 });
 dash.draw('k-latest', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.sfmt(s.data[0].latest_net), sign(s.data[0].latest_net)); });
 dash.draw('k-latest-date', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, (Math.abs(r.latest_net) < 0.5 ? 'No net flow on ' : r.latest_net >= 0 ? 'Net injection on ' : 'Net absorption on ') + LQ.day(LQ.parse(r.latest_date))); });
