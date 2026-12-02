@@ -988,7 +988,10 @@ dash.draw('inst-pick', (sel) => {
   const s = dash.data('rows');
   const names = s.status === 'ok' ? [...d3.rollup(s.data, (v) => d3.sum(v, (r) => Math.abs(r.offered) + Math.abs(r.maturity)), (r) => r.instrument)].sort((a, b) => b[1] - a[1]).map((d) => d[0]) : [];
   if (names.length) names.push(LQ.CM_INST);
-  const cur = dash.params().instrument || names[0] || '';
+  const top = names[0] || '';
+  const pri = 'CASFI', rank = (n) => { const c = (n.trim()[0] || '').toUpperCase(), i = pri.indexOf(c); return i >= 0 ? i : pri.length; };
+  names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }));
+  const cur = dash.params().instrument || top;
   sel.replaceChildren(...names.map((n) => new Option(n, n)));
   sel.value = cur;
   sel.onchange = () => dash.setParams({ instrument: sel.value });
