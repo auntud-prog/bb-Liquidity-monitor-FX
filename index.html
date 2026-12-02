@@ -332,7 +332,7 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 
   <section class="card" id="daily-chart">
     <h2>Net liquidity, day by day<span class="vlabel v-omo">: OMO only</span><span class="vlabel v-gsec">: T-Bills and T-Bonds only</span><span class="vlabel v-both">: OMO, T-Bills and T-Bonds</span></h2>
-    <p class="note">Bars: each day's net injection (+) or absorption (&minus;) from <span class="vlabel v-omo">Bangladesh Bank's open market operations only</span><span class="vlabel v-gsec">Treasury bill and bond auctions and repayments only</span><span class="vlabel v-both">open market operations plus Treasury bill and bond flows</span>. Line (right axis): running total. It adds up each day's net from the first day of the selected period, so each point shows how much liquidity has been added (+) or drained (&minus;) in total up to that day.</p>
+    <p class="note">Bars: each day's net injection (+) or absorption (&minus;) from <span class="vlabel v-omo">Bangladesh Bank's open market operations only</span><span class="vlabel v-gsec">Treasury bill and bond auctions and repayments only</span><span class="vlabel v-both">open market operations plus Treasury bill and bond flows</span>. Line, on the right axis: <span data-draw="cum-since" data-source="summary">Cumulative: total since the start of the period</span>.</p>
     <div class="fig" data-draw="daily" data-source="daily"></div>
     <div class="legend sertog" data-draw="key-daily" data-source="series_hide"></div>
   </section>
@@ -747,6 +747,8 @@ dash.draw('finding', (el) => {
 });
 dash.draw('k-latest', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.sfmt(s.data[0].latest_net), sign(s.data[0].latest_net)); });
 dash.draw('k-latest-date', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, (Math.abs(r.latest_net) < 0.5 ? 'No net flow on ' : r.latest_net >= 0 ? 'Net injection on ' : 'Net absorption on ') + LQ.day(LQ.parse(r.latest_date))); });
+LQ.sinceFmt = (iso) => { const d = LQ.parse(iso); return `${d.getUTCDate()} ${d3.utcFormat('%b')(d)}-${d3.utcFormat('%y')(d)}`; };
+dash.draw('cum-since', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return; el.textContent = 'Cumulative: Total since ' + LQ.sinceFmt(s.data[0].first_date); });
 dash.draw('k-cum', (el) => {
   const s = S(); el.classList.remove('pos', 'neg'); if (s.status !== 'ok' || !s.data.length) { el.textContent = '—'; return; }
   const r = s.data[0];
@@ -819,7 +821,7 @@ LQ.CMS = [
   ['wavg', 'All tenors, weighted average', 'var(--lq-c3)', 'all_wavg', 2, null],
 ];
 LQ.SER = {
-  daily: [['inj', 'Net injection', 'var(--color-ok)', ''], ['abs', 'Net absorption', 'var(--color-bad)', ''], ['cum', 'Running total (right axis)', 'var(--color-fg)', 'line']],
+  daily: [['inj', 'Net injection', 'var(--color-ok)', ''], ['abs', 'Net absorption', 'var(--color-bad)', ''], ['cum', 'Cumulative (right axis)', 'var(--color-fg)', 'line']],
   cm: LQ.CMS.map(([k, label, color]) => [k, label, color, 'line']),
   gsec: [['auction', 'Auction amount', 'var(--color-bad)', ''], ['maturity', 'Maturity amount', 'var(--color-ok)', ''], ['net_borrowing', 'Net borrowing', 'var(--lq-net)', '']],
   inst: [['offered', 'Offered / issued', 'var(--lq-series)', ''], ['maturity', 'Maturity', 'var(--cds-chart-muted)', ''], ['net', 'Net', 'var(--color-fg)', 'dot']],
@@ -868,7 +870,7 @@ dash.draw('daily', (el) => {
   if (on('cum')) svg.append('path').datum(data).attr('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 2)
     .attr('d', d3.line().x((d) => x(d.date) + x.bandwidth() / 2).y((d) => y2(d.cum)));
   if (on('inj') || on('abs')) svg.append('text').attr('x', m.l).attr('y', 10).text('Daily net');
-  if (on('cum')) svg.append('text').attr('x', W).attr('y', 4).attr('text-anchor', 'end').text('Running total');
+  if (on('cum')) svg.append('text').attr('x', W).attr('y', 4).attr('text-anchor', 'end').text('Cumulative');
   svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.date) - x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
     .call((sel) => { const rs = dash.data('rows'); const sh = dash.params().show || 'omo'; const isG = (r) => r.family === 'T-Bills' || r.family === 'T-Bonds';
       const byDate = d3.group((rs.status === 'ok' ? rs.data : []).filter((r) => sh === 'both' || (sh === 'gsec') === isG(r)), (r) => r.date);
@@ -883,7 +885,7 @@ dash.draw('daily', (el) => {
         if (all.length > 1) rows.push({ cls: 'total', cells: ['Total', f(tot.o), f(tot.m), f(tot.n)], signs: [0, 0, 0, sg(tot.n)] });
         return { table: rows, head: ['Tk crore', 'Offered', 'Maturity', 'Net'] };
       };
-      hoverTips(el, sel, (d) => { const tb = table(d); return [LQ.day(LQ.parse(d.date)), LQ.kv([['Net, Tk crore', LQ.sfmt(d.net), LQ.sg(d.net), d.net >= 0 ? 'var(--color-ok)' : 'var(--color-bad)'], sh === 'both' && ['OMO', LQ.sfmt(d.net_omo), LQ.sg(d.net_omo)], sh === 'both' && ['T-Bills / T-Bonds', LQ.sfmt(d.net_gsec), LQ.sg(d.net_gsec)], ['Running total since start of period', LQ.sfmt(d.cum), 0, 'var(--color-fg)']]), ...(tb ? [tb] : [])]; }); });
+      hoverTips(el, sel, (d) => { const tb = table(d); return [LQ.day(LQ.parse(d.date)), LQ.kv([['Net, Tk crore', LQ.sfmt(d.net), LQ.sg(d.net), d.net >= 0 ? 'var(--color-ok)' : 'var(--color-bad)'], sh === 'both' && ['OMO', LQ.sfmt(d.net_omo), LQ.sg(d.net_omo)], sh === 'both' && ['T-Bills / T-Bonds', LQ.sfmt(d.net_gsec), LQ.sg(d.net_gsec)], ['Cumulative since ' + LQ.sinceFmt(data[0].date), LQ.sfmt(d.cum), 0, 'var(--color-fg)']]), ...(tb ? [tb] : [])]; }); });
 });
 
 dash.draw('families', (el) => {
