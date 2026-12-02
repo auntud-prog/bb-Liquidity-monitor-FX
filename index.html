@@ -1136,7 +1136,12 @@ dash.draw('inst', (el) => {
       if (!d.has) return [LQ.day(LQ.parse(d.date)), { note: (insts.length === 1 ? insts[0] : 'None of the selected instruments') + ' not in that day\u2019s release' }];
       const cmRows = hasCm && d.cm ? [[LQ.CM_INST + ' amount', LQ.fmt(d.cm.amt), 0, cmc, 'total'], ['Overnight rate', d.cm.rate === null ? '—' : d.cm.rate.toFixed(2) + '%', 0, 'var(--lq-c1)'], ['Weighted average, all tenors', d.cm.wavg === null ? '—' : d.cm.wavg.toFixed(2) + '%', 0, 'var(--lq-c3)']] : [];
       if (insts.length === 1 && !hasCm) return [LQ.day(LQ.parse(d.date)), { note: insts[0] + ', Tk crore' }, LQ.kv([['Offered / issued', LQ.sfmt(d.offered), 0, 'var(--lq-series)'], ['Maturity', LQ.sfmt(d.maturity), 0, 'var(--cds-chart-muted)'], ['Net', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)', 'total']])];
-      return [LQ.day(LQ.parse(d.date)), { note: 'Net by instrument, Tk crore' }, LQ.kv([...d.parts.filter((p) => p.has).sort((a, b) => Math.abs(b.net) - Math.abs(a.net)).map((p) => [p.n, LQ.sfmt(p.net), LQ.sg(p.net), col.get(p.n)]), ['Offered / issued, total', LQ.sfmt(d.offered), 0, null, 'total'], ['Maturity, total', LQ.sfmt(d.maturity)], ['Net, total', LQ.sfmt(d.net), LQ.sg(d.net), 'var(--color-fg)'], ...cmRows])];
+      const f = (v) => (Math.abs(v) < 0.5 ? '\u2013' : LQ.sfmt(v)), sg0 = (v) => (Math.abs(v) < 0.5 ? 0 : v);
+      const ps = d.parts.filter((p) => p.has && (p.offered || p.maturity)).sort((a, b) => Math.abs(b.net) - Math.abs(a.net)), TOP = 12;
+      const rows = ps.slice(0, TOP).map((p) => ({ sw: col.get(p.n), cells: [p.n, f(p.offered), f(p.maturity), f(p.net)], signs: [0, 0, 0, sg0(p.net)] }));
+      if (ps.length > TOP) { const rest = ps.slice(TOP); rows.push({ cls: 'more', span: 4, cells: [`+${rest.length} more, net ${LQ.sfmt(d3.sum(rest, (p) => p.net))}`] }); }
+      if (ps.length > 1) rows.push({ cls: 'total', cells: ['Total', f(d.offered), f(d.maturity), f(d.net)], signs: [0, 0, 0, sg0(d.net)] });
+      return [LQ.day(LQ.parse(d.date)), ...(ps.length ? [{ table: rows, head: ['Tk crore', 'Offered', 'Maturity', 'Net'] }] : []), ...(cmRows.length ? [LQ.kv(cmRows)] : [])];
     }));
   if (insts.length > 1 || hasCm) {
     const lg = document.createElement('div'); lg.className = 'instkey';
