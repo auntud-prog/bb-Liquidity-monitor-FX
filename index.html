@@ -294,7 +294,21 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 .lq .fxsec .ctlrow { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin: 0 0 var(--cds-gap-sm); font-size: 13px; color: var(--lq-muted); }
 .lq .fxsec select.dash-select { min-width: 200px; background-color: var(--lq-paper); }
 .lq .fxsec .seg.chips { flex-wrap: wrap; }
-.lq .fxsec tr.sel td { background: color-mix(in srgb, var(--lq-c1) 14%, transparent); font-weight: 600; }
+.lq .fxsec tr.sel td { background: color-mix(in srgb, var(--bfc, var(--lq-c1)) 16%, transparent); font-weight: 600; }
+.lq .fxsec tr.sel td.t { box-shadow: inset 4px 0 0 var(--bfc, var(--lq-c1)); }
+.lq .fxsec details.bfpick { position: relative; flex: 1 1 200px; min-width: 0; max-width: 520px; }
+.lq .fxsec details.bfpick > summary { cursor: pointer; list-style: none; font-size: 14px; padding: 5px 28px 5px 10px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--lq-paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+.lq .fxsec details.bfpick > summary::-webkit-details-marker { display: none; }
+.lq .fxsec details.bfpick > summary::after { content: "▾"; position: absolute; right: 10px; top: 5px; color: var(--lq-c4); }
+.lq .fxsec .bfpanel { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 4px; padding: 8px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--lq-paper); box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+.lq .fxsec .bfpanel input[type=search] { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 4px 8px; margin-bottom: 6px; }
+.lq .fxsec .bflist { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.lq .fxsec .bflist label { display: flex; gap: 8px; align-items: center; justify-content: flex-start; text-align: left; font-size: 14px; padding: 3px 4px; cursor: pointer; width: auto; margin: 0; }
+.lq .fxsec .bflist label input[type=checkbox] { width: auto; flex: 0 0 auto; margin: 0; min-width: 0; padding: 0; }
+.lq .fxsec .bflist label span { flex: 1 1 auto; }
+.lq .fxsec .bflist input:disabled + * , .lq .fxsec .bflist label:has(input:disabled) { color: var(--lq-c4); }
+.lq .fxsec .bfclear { margin-top: 6px; font: inherit; font-size: 13px; background: none; border: 0; color: var(--lq-c2); cursor: pointer; padding: 2px 4px; text-decoration: underline; }
+.lq .fxsec .bflegend span { display: inline-flex; align-items: center; gap: 4px; }
 .lq .fxsec tr.avg td { font-weight: 600; border-top: 1px solid var(--color-border-line); }
 .lq .fxsec h3.fxsub { font-size: 15px; margin: 16px 0 4px; }
 .lq .fxsec .seg.chips button[aria-pressed="false"] { color: var(--lq-muted); text-decoration: line-through; }
@@ -607,12 +621,27 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 
   <div class="card fxsec" id="fx-bafeda" data-fxtab="rates" hidden>
     <h2>Bank-wise exchange rates (BAFEDA)</h2>
-    <p class="note">Each bank's taka rates for its customers, from BAFEDA's daily rate sheet, taka per unit of foreign currency. Pick a bank, or the BAFEDA average of all banks. Every new sheet is added to the history, so earlier days stay available.</p>
-    <div class="ctlrow"><label for="fx-bf-bank">Bank</label>
-      <select class="dash-select" id="fx-bf-bank" data-rp="bfbank" aria-label="Bank"></select>
+    <p class="note">Each bank's taka rates for its customers, from BAFEDA's daily rate sheet, taka per unit of foreign currency. Pick up to six banks, the BAFEDA average of all banks, or both. Every new sheet is added to the history, so earlier days stay available.</p>
+    <div class="ctlrow"><span>Banks</span>
+      <details class="bfpick">
+        <summary data-bf-summary>BAFEDA average</summary>
+        <div class="bfpanel">
+          <input type="search" class="dash-select" id="fx-bf-find" placeholder="Find a bank" aria-label="Find a bank">
+          <div class="bflist" id="fx-bf-list" role="group" aria-label="Banks shown"></div>
+          <button type="button" class="bfclear" id="fx-bf-clear">Reset to BAFEDA average</button>
+        </div>
+      </details>
     </div>
     <div class="ctlrow"><label for="fx-bf-cur">Currency</label>
       <select class="dash-select" id="fx-bf-cur" data-rp="bfcur" aria-label="Currency"></select>
+    </div>
+    <div class="ctlrow"><span>Rates</span>
+      <div class="seg chips" role="group" aria-label="Rates shown">
+        <button type="button" data-hide-p="bfratehide" data-hv="tt" aria-pressed="true">Buying, TT Clean</button>
+        <button type="button" data-hide-p="bfratehide" data-hv="ttod" aria-pressed="true">Selling, TT &amp; OD</button>
+        <button type="button" data-hide-p="bfratehide" data-hv="cb" aria-pressed="true">Buying, cash</button>
+        <button type="button" data-hide-p="bfratehide" data-hv="cs" aria-pressed="true">Selling, cash</button>
+      </div>
     </div>
     <div class="ctlrow"><span>Time frame</span>
       <div class="seg" role="group" aria-label="BAFEDA rates time frame">
@@ -629,8 +658,9 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
       <input type="date" class="dash-select fx-date" id="fx-bfwin-to" data-cp="bfwinto" aria-label="To date">
     </div>
     <div class="fig" data-draw="fxbf" data-source="fx_bafeda_rates"></div>
+    <div class="legend bflegend" data-draw="fxbf-legend" data-source="fx_bafeda_rates"></div>
     <h3 class="fxsub">All banks on <span data-bf-date>–</span></h3>
-    <p class="note">The last day of the time frame. Choose Custom and set the To date to see an earlier day. Blank cells: the bank did not quote that rate.</p>
+    <p class="note">The last day of the time frame. Choose Custom and set the To date to see an earlier day. Your chosen banks are highlighted. Blank cells: the bank did not quote that rate.</p>
     <div class="scroll">
       <table data-source="fx_bafeda_rates" data-row-key="bank">
         <thead><tr><th class="t" data-field="bank">Bank</th><th data-field="tt_clean_buy">Buy, TT Clean</th><th data-field="od_sight_buy">Buy, OD Sight</th><th data-field="od_transfer_buy">Buy, OD Transfer</th><th data-field="cash_buy">Buy, Cash</th><th data-field="tt_od_sell">Sell, TT &amp; OD</th><th data-field="bc_sell">Sell, BC</th><th data-field="cash_sell">Sell, Cash</th></tr></thead>
@@ -2512,38 +2542,76 @@ dash.draw('fxrates-table', (tb) => {
   }
 });
 // BAFEDA bank-wise rates: master fx_bafeda_rates (date|bank|currency, grows with each daily sheet)
+// params: bfbank = chosen banks joined by "|" (default Average), bfcur, bfwin (+custom), bfratehide = hidden rate lines
 const BFCUR = { USD: 'US dollar', GBP: 'Pound sterling', EUR: 'Euro', JPY: 'Japanese yen' };
 const BFCOLS = ['tt_clean_buy', 'od_sight_buy', 'od_transfer_buy', 'cash_buy', 'tt_od_sell', 'bc_sell', 'cash_sell'];
+const BFRATES = [{ k: 'tt', f: 'tt_clean_buy', label: 'Buying, TT Clean', dash: null }, { k: 'ttod', f: 'tt_od_sell', label: 'Selling, TT & OD', dash: '7 3' }, { k: 'cb', f: 'cash_buy', label: 'Buying, cash', dash: '1.5 2.5' }, { k: 'cs', f: 'cash_sell', label: 'Selling, cash', dash: '7 3 1.5 3' }];
+const BFCOL = ['var(--lq-c1)', 'var(--lq-c2)', 'var(--lq-c3)', 'var(--lq-c4)', 'var(--lq-c5)', 'var(--lq-c6)'];
+const BFMAX = 6;
+const BFname = (b) => (b === 'Average' ? 'BAFEDA average' : b);
 const BFrows = () => { const s = dash.data('fx_bafeda_rates'); return s.status === 'ok' && s.data && s.data.length ? s.data : null; };
+const BFbanks = (rows) => { const all = new Set(rows.map((r) => r.bank)); const pick = String(dash.params().bfbank || 'Average').split('|').filter((b) => all.has(b)).slice(0, BFMAX); return pick.length ? pick : ['Average']; };
+const BFlistUI = (rows, picked) => {
+  const box = document.getElementById('fx-bf-list'); if (!box) return;
+  const banks = ['Average', ...[...new Set(rows.map((r) => r.bank))].filter((b) => b && b !== 'Average').sort((a, b) => a.localeCompare(b))];
+  if (box.dataset.banks !== banks.join('|')) {
+    box.replaceChildren(...banks.map((b) => { const l = document.createElement('label'); l.dataset.bank = b; const c = document.createElement('input'); c.type = 'checkbox'; c.value = b; const sp = document.createElement('span'); sp.textContent = BFname(b); l.append(c, sp); return l; }));
+    box.dataset.banks = banks.join('|');
+  }
+  const full = picked.length >= BFMAX;
+  box.querySelectorAll('input').forEach((c) => { c.checked = picked.includes(c.value); c.disabled = full && !c.checked; });
+  const sm = document.querySelector('[data-bf-summary]'); if (sm) sm.textContent = picked.length === 1 ? BFname(picked[0]) : `${picked.length} chosen: ${picked.map(BFname).join(', ')}`;
+};
+document.querySelectorAll('#fx-bf-list').forEach((box) => box.addEventListener('change', (e) => {
+  const c = e.target; if (!c || c.type !== 'checkbox') return;
+  const rows = BFrows(); if (!rows) return; let p = BFbanks(rows);
+  p = c.checked ? [...p.filter((b) => b !== c.value), c.value].slice(0, BFMAX) : p.filter((b) => b !== c.value);
+  if (!p.length) p = ['Average'];
+  dash.setParams({ bfbank: p.length === 1 && p[0] === 'Average' ? null : p.join('|') });
+}));
+document.querySelectorAll('#fx-bf-find').forEach((inp) => inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); document.querySelectorAll('#fx-bf-list label').forEach((l) => { l.style.display = !q || BFname(l.dataset.bank).toLowerCase().includes(q) ? '' : 'none'; }); }));
+document.addEventListener('click', (e) => document.querySelectorAll('details.bfpick[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('details.bfpick[open]').forEach((d) => { d.open = false; }); });
+document.querySelectorAll('#fx-bf-clear').forEach((b) => b.addEventListener('click', () => dash.setParams({ bfbank: null })));
 const BFsel = (rows) => {
-  const q = dash.params();
-  const banks = [...new Set(rows.map((r) => r.bank))].filter((b) => b && b !== 'Average').sort((a, b) => a.localeCompare(b));
-  const bank = RMfill('fx-bf-bank', [{ v: 'Average', l: 'BAFEDA average (all banks)' }, ...banks.map((b) => ({ v: b, l: b }))], q.bfbank).v;
+  const q = dash.params(); const banks = BFbanks(rows); BFlistUI(rows, banks);
   const cur = RMfill('fx-bf-cur', Object.entries(BFCUR).map(([v, l]) => ({ v, l: `${l} (${v})` })), q.bfcur).v;
+  const h = FXhidden('bfratehide'); const rates = BFRATES.filter((r) => !h.includes(r.k));
   const dates = [...new Set(rows.filter((r) => r.currency === cur).map((r) => r.date))].sort();
-  return { bank, cur, dates: FXwin(dates.map((d) => ({ date: d })), 'date', 'bfwin').map((r) => r.date) };
+  return { banks, cur, rates: rates.length ? rates : BFRATES.slice(0, 1), dates: FXwin(dates.map((d) => ({ date: d })), 'date', 'bfwin').map((r) => r.date) };
 };
 dash.draw('fxbf', (el) => {
   const rows = BFrows(); if (!rows) return LQ.failed(el, dash.data('fx_bafeda_rates'));
-  const { bank, cur, dates } = BFsel(rows); const ds = new Set(dates);
-  const data = rows.filter((r) => r.bank === bank && r.currency === cur && ds.has(r.date)).map((r) => ({ date: r.date, tt: FXN(r.tt_clean_buy), ttod: FXN(r.tt_od_sell), cb: FXN(r.cash_buy), cs: FXN(r.cash_sell) })).sort((a, b) => (a.date < b.date ? -1 : 1));
-  if (data.length < 2) {
+  const { banks, cur, rates, dates } = BFsel(rows); const ds = new Set(dates);
+  const by = new Map(dates.map((d) => [d, { date: d }]));
+  for (const r of rows) { if (r.currency !== cur || !ds.has(r.date)) continue; const bi = banks.indexOf(r.bank); if (bi < 0) continue; const o = by.get(r.date); for (const x of rates) o[`b${bi}_${x.k}`] = FXN(r[x.f]); }
+  const ser = banks.flatMap((b, bi) => rates.map((x) => ({ f: `b${bi}_${x.k}`, label: `${BFname(b)}, ${x.label.toLowerCase()}`, c: BFCOL[bi], w: x.dash ? 1.6 : 2, dash: x.dash })));
+  const data = [...by.values()]; for (const o of data) for (const s of ser) if (!(s.f in o)) o[s.f] = null;
+  const used = ser.filter((s) => data.some((d) => d[s.f] !== null));
+  if (data.length < 2 || !used.length) {
     el.replaceChildren(); const p = document.createElement('p'); p.className = 'note';
-    p.textContent = data.length ? `Only one BAFEDA sheet in this time frame (${LQ.day(LQ.parse(data[0].date))}), shown in the table below. The chart fills in as new sheets are added.` : 'No BAFEDA rates for this bank and currency in this time frame.';
+    p.textContent = !used.length ? 'No BAFEDA rates for these banks, rates and currency in this time frame.' : `Only one BAFEDA sheet in this time frame (${LQ.day(LQ.parse(data[0].date))}), shown in the table below. The chart fills in as new sheets are added.`;
     el.append(p); return;
   }
   const dp = cur === 'JPY' ? 4 : 2;
-  const ser = [{ f: 'tt', label: 'Buying, TT Clean', c: 'var(--lq-c1)', w: 2 }, { f: 'ttod', label: 'Selling, TT & OD', c: 'var(--lq-c2)', w: 2 }, { f: 'cb', label: 'Buying, cash', c: 'var(--lq-c3)', w: 1.4, dash: '5 3' }, { f: 'cs', label: 'Selling, cash', c: 'var(--lq-c4)', w: 1.4, dash: '5 3' }].filter((s) => data.some((d) => d[s.f] !== null));
-  FXlineChart(el, data, ser, { aria: `${bank === 'Average' ? 'BAFEDA average' : bank}, ${BFCUR[cur]} rates against the taka`, legend: true, yfmt: (v) => v.toFixed(dp), vfmt: FXf4 });
+  FXlineChart(el, data, used, { aria: `${banks.map(BFname).join(', ')}: ${BFCUR[cur]} rates against the taka`, yfmt: (v) => v.toFixed(dp), vfmt: FXf4 });
+});
+// legend: colour = bank, line style = rate
+dash.draw('fxbf-legend', (el) => {
+  el.replaceChildren(); const rows = BFrows(); if (!rows) return;
+  const { banks, rates } = BFsel(rows);
+  const item = (txt, c, dsh) => { const sp = document.createElement('span'); const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('width', '26'); sv.setAttribute('height', '10'); sv.setAttribute('aria-hidden', 'true'); const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); ln.setAttribute('x1', '1'); ln.setAttribute('x2', '25'); ln.setAttribute('y1', '5'); ln.setAttribute('y2', '5'); ln.setAttribute('stroke-width', dsh ? '1.8' : '2.4'); ln.style.stroke = c; if (dsh) ln.setAttribute('stroke-dasharray', dsh); sv.append(ln); sp.append(sv, ' ' + txt); return sp; };
+  for (const [bi, b] of banks.entries()) el.append(item(BFname(b), BFCOL[bi], null));
+  if (banks.length > 1 || rates.length > 1) for (const x of rates) el.append(item(x.label, 'var(--color-fg-muted, var(--lq-c4))', x.dash));
 });
 dash.draw('fxbf-table', (tb) => {
   tb.replaceChildren(); const rows = BFrows(); if (!rows) return;
-  const { bank, cur, dates } = BFsel(rows); const d = dates[dates.length - 1];
+  const { banks, cur, dates } = BFsel(rows); const d = dates[dates.length - 1];
   document.querySelectorAll('[data-bf-date]').forEach((e) => { e.textContent = d ? LQ.day(LQ.parse(d)) : '–'; });
   const list = rows.filter((r) => r.date === d && r.currency === cur).sort((a, b) => (a.bank === 'Average' ? 1 : b.bank === 'Average' ? -1 : a.bank.localeCompare(b.bank)));
   for (const r of list) {
-    const tr = document.createElement('tr'); tr.dataset.key = r.bank; if (r.bank === bank) tr.className = 'sel'; if (r.bank === 'Average') tr.classList.add('avg');
-    const td0 = document.createElement('td'); td0.className = 't'; td0.textContent = r.bank === 'Average' ? 'BAFEDA average' : r.bank; tr.append(td0);
+    const tr = document.createElement('tr'); tr.dataset.key = r.bank; const bi = banks.indexOf(r.bank); if (bi >= 0) { tr.className = 'sel'; tr.style.setProperty('--bfc', BFCOL[bi]); } if (r.bank === 'Average') tr.classList.add('avg');
+    const td0 = document.createElement('td'); td0.className = 't'; td0.textContent = BFname(r.bank); tr.append(td0);
     for (const c of BFCOLS) { const v = FXN(r[c]); const td = document.createElement('td'); td.textContent = v === null ? '' : FXf4(v); tr.append(td); }
     tb.append(tr);
   }
