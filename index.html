@@ -293,6 +293,7 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 .lq .fxkpis .kpi .v { font-size: 30px; }
 .lq .fxsec .ctlrow { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin: 0 0 var(--cds-gap-sm); font-size: 13px; color: var(--lq-muted); }
 .lq .fxsec select.dash-select { min-width: 200px; background-color: var(--lq-paper); }
+@media (max-width: 600px) { .lq .fxsec .seg { flex-wrap: wrap; } .lq .fxsec .seg button { padding: 6px 9px; font-size: 13px; white-space: nowrap; } .lq .fxsec select.dash-select { min-width: 0; max-width: 100%; } }
 .lq .fxsec .linklist { margin: 8px 0 0; padding-left: 18px; line-height: 1.8; }
 .lq .fxsec .linklist a, .lq .fxsec a.src { color: var(--lq-navy-2); }
 .lq .fxsec p.body { margin: 0 0 10px; max-width: 80ch; line-height: 1.55; }
@@ -679,7 +680,8 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 
   <div class="card fxsec" id="fx-remit" data-fxtab="rem" hidden>
     <h2>Remittance inflows</h2>
-    <p class="note">Wage earners' remittances, US$ million. Monthly figures from May 2024 (all BB publishes monthly). "Fiscal years" shows full-year totals (July to June) from FY1997-98.</p>
+    <p class="note">Wage earners' remittances, US$ million. Monthly figures from July 2019. The latest month comes from BB's provisional Last Update report, which BB updates during the month, and stays provisional until BB's monthly figure replaces it. "Weekly" shows BB's weekly figures as they are collected. "Fiscal years" shows full-year totals (July to June) from FY1997-98. "Custom" lets you pick any range of months.</p>
+    <p class="note" data-draw="fxrem-sum" data-source="fx_remit_detail">—</p>
     <div class="ctlrow"><span>Time frame</span>
       <div class="seg" role="group" aria-label="Remittances time frame">
         <button type="button" data-tf-p="remwin" data-tf-v="6m" aria-pressed="false">6M</button>
@@ -687,10 +689,18 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
         <button type="button" data-tf-p="remwin" data-tf-v="2y" aria-pressed="false">2YR</button>
         <button type="button" data-tf-p="remwin" data-tf-v="all" aria-pressed="true">All</button>
         <button type="button" data-tf-p="remwin" data-tf-v="fy" aria-pressed="false">Fiscal years</button>
+        <button type="button" data-tf-p="remwin" data-tf-v="week" aria-pressed="false">Weekly</button>
+        <button type="button" data-tf-p="remwin" data-tf-v="custom" aria-pressed="false">Custom</button>
       </div>
     </div>
+    <div class="ctlrow" data-rem-custom style="display: none"><label for="fx-rem-from">From</label>
+      <select class="dash-select" id="fx-rem-from" data-rp="remfrom" aria-label="From month"></select>
+      <label for="fx-rem-to">To</label>
+      <select class="dash-select" id="fx-rem-to" data-rp="remto" aria-label="To month"></select>
+    </div>
     <div class="fig short" data-draw="fxrem" data-source="fx_remittances"></div>
-    <p class="note">Source: <a class="src" href="https://www.bb.org.bd/en/index.php/econdata/wageremitance">bb.org.bd, Remittances</a></p>
+    <div class="legend" data-draw="fxrem-legend"></div>
+    <p class="note">Source: <a class="src" href="https://www.bb.org.bd/en/index.php/econdata/wageremitance">bb.org.bd, Remittances</a>; <a class="src" href="https://www.bb.org.bd/econdata/provisionalwrem/premittances.pdf">bb.org.bd, Remittances: Last Update (PDF)</a> (latest month, weekly figures and months before May 2024)</p>
   </div>
 
   <div class="card fxsec" id="fx-rem-sel" data-fxtab="rem" hidden>
@@ -2443,15 +2453,51 @@ dash.draw('fxres', (el) => {
   const wk = FXwin(FXwk(s.data), 'date', 'reswin').map((r) => ({ date: r.date, gross: FXN(r.gross_musd), bpm6: FXN(r.bpm6_musd) }));
   return FXlineChart(el, wk, [{ f: 'gross', label: 'Gross', c: 'var(--lq-c2)', w: 2.2 }, { f: 'bpm6', label: 'BPM6', c: 'var(--lq-c3)', w: 2.2 }], { H: 260, aria: 'Weekly gross and BPM6 foreign exchange reserves', yfmt: (v) => '$' + FXf1(v / 1000) + 'bn', vfmt: (v) => '$' + FXf0(v) + 'm', xfmt: wk.length > 20 ? d3.utcFormat('%b %y') : d3.utcFormat('%d %b') });
 });
+// monthly remittances: BB's monthly series, filled in from the Last Update PDF (earlier months and the provisional latest month)
+const RMmonthly = () => {
+  const s = dash.data('fx_remittances'); const live = s.status === 'ok' && s.data ? FXsorted(s.data, 'month') : [];
+  const R = RM(); const pm = (R && R.prov_month) || [], wk = (R && R.prov_week) || [];
+  const lastLive = live.length ? live[live.length - 1].month : '';
+  const by = new Map(pm.map((r) => [r.period, { month: r.period, v: r.v, tk: null, src: 'pdf' }]));
+  for (const r of live) by.set(r.month, { month: r.month, v: FXN(r.remit_musd), tk: FXN(r.remit_bn_tk), src: 'monthly' });
+  const rows = [...by.values()].filter((r) => r.v !== null).sort((a, b) => (a.month < b.month ? -1 : 1));
+  for (const r of rows) { r.prov = r.src === 'pdf' && r.month > lastLive; const w = wk.filter((q) => q.item === 'Grand Total' && q.period.slice(0, 7) === r.month).map((q) => q.period).sort(); r.to = w.length ? w[w.length - 1] : null; }
+  return rows;
+};
+dash.onData(() => { const c = FXtf('remwin') === 'custom'; document.querySelectorAll('[data-rem-custom]').forEach((e) => { e.style.display = c ? '' : 'none'; }); });
+dash.draw('fxrem-sum', (el) => {
+  const rows = RMmonthly(); if (!rows.length) { el.textContent = '—'; return; }
+  const z = rows[rows.length - 1], ly = rows.find((r) => r.month === `${+z.month.slice(0, 4) - 1}${z.month.slice(4)}`);
+  el.textContent = `Latest: ${FXmon(z.month)} $${FXf2(z.v)}m` + (z.prov ? ` (provisional${z.to ? ', to ' + LQ.day(LQ.parse(z.to)) : ''})` : '') + (ly ? `, ${FXsg((z.v / ly.v - 1) * 100, FXf1)}% on ${FXmon(ly.month)}.` : '.');
+});
 dash.draw('fxrem', (el) => {
-  if (FXtf('remwin') === 'fy') {
+  const lg = el.parentElement.querySelector('[data-draw="fxrem-legend"]'); if (lg) lg.replaceChildren();
+  const win = FXtf('remwin');
+  if (win === 'fy') {
     const rows = FXHIST.rem_fy; const data = rows.map((r, i) => ({ fy: r.fy, v: FXN(r.remit_musd), tk: FXN(r.remit_bn_tk), yoy: i ? (FXN(r.remit_musd) / FXN(rows[i - 1].remit_musd) - 1) * 100 : null }));
     return FXbarChart(el, data, [{ f: 'v', c: 'var(--lq-c2)' }], { x: 'fy', aria: 'Remittance inflows by fiscal year', yfmt: (v) => '$' + FXf0(v / 1000) + 'bn', xlab: (v) => 'FY' + v.slice(2), tip: (d) => ['FY' + d.fy + ' (July to June)', LQ.kv([['Remittances, $m', FXf2(d.v), 0, 'var(--lq-c2)'], ['In taka, billion', FXf2(d.tk)], ['On the year before', d.yoy === null ? '–' : FXsg(d.yoy, FXf1) + '%']])] });
   }
-  const s = dash.data('fx_remittances'); if (s.status !== 'ok' || !s.data || !s.data.length) return LQ.failed(el, s);
-  const rows = FXsorted(s.data, 'month'); const by = new Map(rows.map((r) => [r.month, FXN(r.remit_musd)]));
-  const data = FXwin(rows, 'month', 'remwin', true).map((r) => { const py = by.get(`${+r.month.slice(0, 4) - 1}${r.month.slice(4)}`); return { month: r.month, v: FXN(r.remit_musd), tk: FXN(r.remit_bn_tk), yoy: py ? (FXN(r.remit_musd) / py - 1) * 100 : null }; });
-  FXbarChart(el, data, [{ f: 'v', c: 'var(--lq-c2)' }], { x: 'month', aria: 'Monthly remittance inflows', yfmt: (v) => '$' + FXf0(v) + 'm', xlab: (m) => d3.utcFormat('%b %y')(LQ.parse(m + '-01')), tip: (d) => [FXmon(d.month), LQ.kv([['Remittances, $m', FXf2(d.v), 0, 'var(--lq-c2)'], ['In taka, billion', FXf2(d.tk)], ['On a year earlier', d.yoy === null ? '–' : FXsg(d.yoy, FXf1) + '%']])] });
+  if (win === 'week') {
+    const R = RM(); const wk = ((R && R.prov_week) || []).filter((r) => r.item === 'Grand Total').sort((a, b) => (a.period < b.period ? -1 : 1));
+    if (!wk.length) return LQ.failed(el, dash.data('fx_remit_detail'));
+    const data = wk.map((r, i) => { const pv = wk[i - 1], from = pv && pv.period.slice(0, 7) === r.period.slice(0, 7) ? d3.utcDay.offset(LQ.parse(pv.period), 1) : LQ.parse(r.period.slice(0, 7) + '-01'); return { wk: r.period, from, v: r.v }; });
+    FXbarChart(el, data, [{ f: 'v', c: 'var(--lq-c2)' }], { x: 'wk', aria: 'Weekly remittance inflows', yfmt: (v) => '$' + FXf0(v) + 'm', xlab: (d) => { const o = data.find((q) => q.wk === d); return d3.utcFormat('%d')(o.from) + '–' + d3.utcFormat('%d %b')(LQ.parse(d)); },
+      tip: (d) => [d3.utcFormat('%d %b')(d.from) + ' to ' + LQ.day(LQ.parse(d.wk)), LQ.kv([['Remittances, $m (provisional)', FXf2(d.v), 0, 'var(--lq-c2)']])] });
+    if (lg) RMlegend(lg, [[`Weekly inflow from ${LQ.day(data[0].from)}; more weeks are added as BB publishes them`, 'var(--lq-c2)']]);
+    return;
+  }
+  const rows = RMmonthly(); if (!rows.length) return LQ.failed(el, dash.data('fx_remittances'));
+  const by = new Map(rows.map((r) => [r.month, r.v]));
+  let sel;
+  if (win === 'custom') {
+    const ms = rows.map((r) => r.month), p = dash.params();
+    const f = RMfill('fx-rem-from', ms.map((m) => ({ v: m, l: FXmon(m) })), p.remfrom), z = RMfill('fx-rem-to', [...ms].reverse().map((m) => ({ v: m, l: FXmon(m) })), p.remto);
+    const a = f.v <= z.v ? f.v : z.v, b = f.v <= z.v ? z.v : f.v; sel = rows.filter((r) => r.month >= a && r.month <= b);
+  } else sel = FXwin(rows, 'month', 'remwin', true);
+  const data = sel.map((r) => { const py = by.get(`${+r.month.slice(0, 4) - 1}${r.month.slice(4)}`); return { ...r, yoy: py ? (r.v / py - 1) * 100 : null }; });
+  FXbarChart(el, data, [{ f: 'v', c: 'var(--lq-c2)', cf: (d) => (d.prov ? 'var(--lq-c5)' : 'var(--lq-c2)') }], { x: 'month', aria: 'Monthly remittance inflows', yfmt: (v) => '$' + FXf0(v) + 'm', xlab: (m) => d3.utcFormat('%b %y')(LQ.parse(m + '-01')),
+    tip: (d) => [FXmon(d.month) + (d.prov ? ' (provisional' + (d.to ? ', to ' + LQ.day(LQ.parse(d.to)) : '') + ')' : ''), LQ.kv([['Remittances, $m', FXf2(d.v), 0, d.prov ? 'var(--lq-c5)' : 'var(--lq-c2)'], ['In taka, billion', d.tk === null ? '–' : FXf2(d.tk)], ['On a year earlier', d.yoy === null ? '–' : FXsg(d.yoy, FXf1) + '%']])] });
+  if (lg && data.some((d) => d.prov)) RMlegend(lg, [['Monthly', 'var(--lq-c2)'], ['Provisional (Last Update report)', 'var(--lq-c5)']]);
 });
 // ---------- Remittances tab: detail sections (one long-format master: section|period|item) ----------
 const RMcache = new WeakMap();
