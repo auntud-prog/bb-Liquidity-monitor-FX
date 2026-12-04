@@ -495,7 +495,8 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
   </section>
 
   <nav class="fxtabs" id="fx-tabs" role="group" aria-label="FX Market view">
-    <button type="button" data-fxtab="ib" aria-pressed="true">Interbank FX Market</button>
+    <button type="button" data-fxtab="sum" aria-pressed="true">Summary</button>
+    <button type="button" data-fxtab="ib" aria-pressed="false">Interbank FX Market</button>
     <button type="button" data-fxtab="rates" aria-pressed="false">Exchange Rates</button>
     <button type="button" data-fxtab="ref" aria-pressed="false">FX Reference Rate</button>
     <button type="button" data-fxtab="auc" aria-pressed="false">FX Auction Result</button>
@@ -507,7 +508,7 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
     <button type="button" data-fxtab="macro" aria-pressed="false">Macro &amp; Financial Data</button>
   </nav>
 
-  <div class="kpis fxkpis fxsec" id="fx-kpis" data-fxtab="all" hidden>
+  <div class="kpis fxkpis fxsec" id="fx-kpis" data-fxtab="sum" hidden>
     <div class="kpi" id="fx-kpi-war">
       <div class="l">Interbank USD/BDT, weighted average, last 7 days</div>
       <div class="v" data-draw="fx-k-war" data-source="fx_summary" data-field="war_latest" data-row="0">—</div>
@@ -2854,9 +2855,9 @@ dash.draw('fxcost', (el) => {
 <script>
 // ---------- segment and FX tab switching ----------
 document.querySelectorAll('.segnav [data-seg]').forEach((b) => b.addEventListener('click', () => { dash.setParams({ seg: b.dataset.seg === 'mm' ? null : 'fx' }); dash.setLink(b.dataset.seg === 'fx' ? 'fx-tabs' : 'top'); }));
-document.querySelectorAll('.fxtabs [data-fxtab]').forEach((b) => b.addEventListener('click', () => dash.setParams({ fxtab: b.dataset.fxtab === 'ib' ? null : b.dataset.fxtab })));
+document.querySelectorAll('.fxtabs [data-fxtab]').forEach((b) => b.addEventListener('click', () => dash.setParams({ fxtab: b.dataset.fxtab === 'sum' ? null : b.dataset.fxtab })));
 dash.onData(() => {
-  const p = dash.params(), seg = p.seg === 'fx' ? 'fx' : 'mm', ft = p.fxtab && p.fxtab !== 'edf' ? p.fxtab : 'ib';
+  const p = dash.params(), seg = p.seg === 'fx' ? 'fx' : 'mm', ft = p.fxtab && p.fxtab !== 'edf' ? p.fxtab : 'sum';
   document.querySelectorAll('.lq').forEach((r) => r.classList.toggle('seg-fx', seg === 'fx'));
   document.querySelectorAll('.segnav [data-seg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seg === seg)));
   document.querySelectorAll('.fxtabs [data-fxtab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fxtab === ft)));
