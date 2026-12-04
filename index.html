@@ -532,7 +532,16 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 
   <div class="card fxsec" id="fx-interbank" data-fxtab="ib" hidden>
     <h2>Interbank FX market: USD/BDT rate and volume</h2>
-    <p class="note">Daily spot deals between banks from BB's Interbank FX Market page. Top: weighted average rate (WAR) with the day's highest to lowest deal rate shaded. Bottom: daily volume of spot, swap and forward deals, US$ million.</p>
+    <p class="note">Daily spot deals between banks from BB's Interbank FX Market page. Top: weighted average rate (WAR) with the day's highest to lowest deal rate shaded. Bottom: daily volume of spot, swap and forward deals, US$ million. BB's daily figures start in July 2025, so "All" starts there.</p>
+    <div class="ctlrow"><span>Time frame</span>
+      <div class="seg" role="group" aria-label="Interbank time frame">
+        <button type="button" data-tf-p="ibwin" data-tf-v="1m" aria-pressed="false">1M</button>
+        <button type="button" data-tf-p="ibwin" data-tf-v="3m" aria-pressed="false">3M</button>
+        <button type="button" data-tf-p="ibwin" data-tf-v="6m" aria-pressed="false">6M</button>
+        <button type="button" data-tf-p="ibwin" data-tf-v="1y" aria-pressed="false">1YR</button>
+        <button type="button" data-tf-p="ibwin" data-tf-v="all" aria-pressed="true">All</button>
+      </div>
+    </div>
     <div class="fig tall" data-draw="fxib" data-source="fx_ib_view"></div>
     <p class="note">Source: <a class="src" href="https://www.bb.org.bd/en/index.php/fxmarket/interbank_fxmarket">bb.org.bd, Interbank FX Market</a></p>
   </div>
@@ -1231,7 +1240,7 @@ dash.draw('cmchart', (el) => {
   const y = d3.scaleLinear().domain(d3.extent(vals)).nice().range([H - m.b, m.t]);
   const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', 'Call money rate history');
   svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat((v) => v.toFixed(1) + '%')).call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
-  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(data.length > 80 ? d3.utcFormat('%b %y') : d3.utcFormat('%d %b')).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(data.length > 130 ? d3.utcFormat('%b %y') : d3.utcFormat('%d %b')).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
   const X = (d) => x(LQ.parse(d.date));
   for (const [, , color, f, w, dashv] of [...ser].reverse()) {
     const p = svg.append('path').datum(data).attr('fill', 'none').style('stroke', color).attr('stroke-width', w).attr('d', d3.line().defined((d) => ok(d[f])).x(X).y((d) => y(d[f])));
@@ -2070,10 +2079,10 @@ const FXwin = (rows, key, p, monthly) => {
   return rows.filter((r) => P(r[key]) > from);
 };
 dash.calc('fx_ib_view', {
-  title: 'Interbank FX market, period shown',
-  description: 'BB interbank FX rows within the chosen period (counted back from the latest date). Highest and lowest are swapped where BB printed them the other way round.',
+  title: 'Interbank FX market, time frame chosen on the card',
+  description: 'BB interbank FX rows within the time frame chosen on the interbank card (counted back from the latest date). Highest and lowest are swapped where BB printed them the other way round.',
   inputs: ['fx_interbank'],
-  fn: (interbank) => FXcut(FXsorted(interbank, 'date'), 'date').map((r) => {
+  fn: (interbank) => FXwin(FXsorted(interbank, 'date'), 'date', 'ibwin').map((r) => {
     const h = FXN(r.spot_high), l = FXN(r.spot_low);
     return { date: r.date, spot_deals: FXN(r.spot_deals), spot_vol_musd: FXN(r.spot_vol_musd), spot_high: h === null || l === null ? h : Math.max(h, l), spot_low: h === null || l === null ? l : Math.min(h, l), spot_war: FXN(r.spot_war), fwd_deals: FXN(r.fwd_deals), fwd_vol_musd: FXN(r.fwd_vol_musd), swap_deals: FXN(r.swap_deals), swap_vol_musd: FXN(r.swap_vol_musd) };
   }),
@@ -2172,7 +2181,7 @@ const FXlineChart = (el, data, ser, opt) => {
   const y = d3.scaleLinear().domain([v0 - pad, v1 + pad]).nice().range([H - m.b, m.t]);
   const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', opt.aria);
   let tv = null; if (xk === 'month') { const ms = data.map(P), ev = Math.ceil(ms.length / Math.max(2, Math.floor(W / 90))); tv = ms.filter((d, i) => i % ev === 0); }
-  FXaxes(svg, x, y, W, H, m, opt.yfmt, opt.xfmt || (data.length > 80 || xk === 'month' ? d3.utcFormat('%b %y') : d3.utcFormat('%d %b')), null, tv);
+  FXaxes(svg, x, y, W, H, m, opt.yfmt, opt.xfmt || (data.length > 130 || xk === 'month' ? d3.utcFormat('%b %y') : d3.utcFormat('%d %b')), null, tv);
   for (const s of ser) {
     const p = svg.append('path').datum(data).attr('fill', 'none').style('stroke', s.c).attr('stroke-width', s.w || 2).attr('d', d3.line().defined((d) => d[s.f] !== null).x((d) => x(P(d))).y((d) => y(d[s.f])));
     if (s.dash) p.attr('stroke-dasharray', s.dash);
@@ -2214,7 +2223,7 @@ dash.draw('fxib', (el) => {
   const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', 'Interbank USD/BDT weighted average rate with daily range, and daily spot, swap and forward volume');
   svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((v) => v.toFixed(2))).call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
   svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yv).ticks(3).tickSize(-(W - m.l - m.r)).tickFormat((v) => '$' + FXf0(v) + 'm')).call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
-  svg.append('g').attr('transform', `translate(0,${H1 + gap + H2})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(data.length > 80 ? d3.utcFormat('%b %y') : d3.utcFormat('%d %b')).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
+  svg.append('g').attr('transform', `translate(0,${H1 + gap + H2})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(data.length > 130 ? d3.utcFormat('%b %y') : d3.utcFormat('%d %b')).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
   const X = (d) => x(LQ.parse(d.date));
   const ok = (d) => d.spot_war !== null;
   svg.append('path').datum(data).style('fill', 'var(--lq-c5)').attr('opacity', 0.45).attr('d', d3.area().defined((d) => d.spot_high !== null && d.spot_low !== null).x(X).y0((d) => y(d.spot_low)).y1((d) => y(d.spot_high)));
