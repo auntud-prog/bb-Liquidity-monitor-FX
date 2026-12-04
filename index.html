@@ -512,7 +512,7 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
     </div>
   </section>
 
-  <div class="kpis fxkpis fxsec" id="fx-kpis" data-fxtab="sum" hidden>
+  <div class="kpis fxkpis fxsec" id="fx-kpis" data-fxtab="ib" hidden>
     <div class="kpi" id="fx-kpi-war">
       <div class="l">Interbank USD/BDT, weighted average, last 7 days</div>
       <div class="v" data-draw="fx-k-war" data-source="fx_summary" data-field="war_latest" data-row="0">—</div>
@@ -2996,9 +2996,9 @@ dash.draw('fxcost', (el) => {
 <script>
 // ---------- segment and FX tab switching ----------
 document.querySelectorAll('.segnav [data-seg]').forEach((b) => b.addEventListener('click', () => { dash.setParams(b.dataset.seg === 'mm' ? { seg: null } : { seg: 'fx', fxtab: null }); dash.setLink(b.dataset.seg === 'fx' ? 'fx-tabs' : 'top'); }));
-document.querySelectorAll('.fxtabs [data-fxtab]').forEach((b) => b.addEventListener('click', () => dash.setParams({ fxtab: b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.fxtab })));
+document.querySelectorAll('.fxtabs [data-fxtab]').forEach((b) => b.addEventListener('click', () => dash.setParams({ fxtab: b.dataset.fxtab === 'ib' ? null : b.dataset.fxtab })));
 dash.onData(() => {
-  const p = dash.params(), seg = p.seg === 'fx' ? 'fx' : 'mm', ft = p.fxtab === 'ref' ? 'rates' : p.fxtab === 'fc' ? 'acu' : p.fxtab && p.fxtab !== 'edf' && p.fxtab !== 'macro' ? p.fxtab : 'sum';
+  const p = dash.params(), seg = p.seg === 'fx' ? 'fx' : 'mm', ft = p.fxtab === 'ref' ? 'rates' : p.fxtab === 'fc' ? 'acu' : p.fxtab && !['edf', 'macro', 'sum'].includes(p.fxtab) ? p.fxtab : 'ib';
   document.querySelectorAll('.lq').forEach((r) => r.classList.toggle('seg-fx', seg === 'fx'));
   document.querySelectorAll('.segnav [data-seg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seg === seg)));
   document.querySelectorAll('.fxtabs [data-fxtab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fxtab === ft)));
