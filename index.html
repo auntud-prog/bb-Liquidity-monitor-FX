@@ -568,6 +568,15 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
       <label for="fx-ibwin-to">To</label>
       <input type="date" class="dash-select fx-date" id="fx-ibwin-to" data-cp="ibwinto" aria-label="To date">
     </div>
+    <div class="ctlrow"><span>Show</span>
+      <div class="seg chips" role="group" aria-label="Series shown">
+        <button type="button" data-hide-p="ibhide" data-hv="war" aria-pressed="true">Weighted average rate</button>
+        <button type="button" data-hide-p="ibhide" data-hv="hl" aria-pressed="true">Day’s high to low</button>
+        <button type="button" data-hide-p="ibhide" data-hv="spot" aria-pressed="true">Spot volume</button>
+        <button type="button" data-hide-p="ibhide" data-hv="swap" aria-pressed="true">Swap volume</button>
+        <button type="button" data-hide-p="ibhide" data-hv="fwd" aria-pressed="true">Forward volume</button>
+      </div>
+    </div>
     <div class="fig tall" data-draw="fxib" data-source="fx_ib_view"></div>
     <p class="note">Source: <a class="src" href="https://www.bb.org.bd/en/index.php/fxmarket/interbank_fxmarket">bb.org.bd, Interbank FX Market</a></p>
   </div>
@@ -2485,12 +2494,12 @@ const FXbarChart = (el, data, ser, opt) => {
 
 dash.draw('fxib', (el) => {
   const s = dash.data('fx_ib_view'); if (s.status !== 'ok' || !s.data || !s.data.length) return LQ.failed(el, s);
-  const data = s.data; el.replaceChildren();
+  const data = s.data; el.replaceChildren(); const hid = FXhidden('ibhide'), on = (k) => !hid.includes(k);
   const W = LQ.w(el), m = { t: 12, r: 16, b: 28, l: 58 }, H1 = 230, gap = 26, H2 = 120, H = H1 + gap + H2 + m.b;
   const x = d3.scaleUtc().domain(d3.extent(data, (d) => LQ.parse(d.date))).range([m.l, W - m.r]);
-  const lo = d3.min(data, (d) => (d.spot_low === null ? d.spot_war : d.spot_low)), hi = d3.max(data, (d) => (d.spot_high === null ? d.spot_war : d.spot_high));
+  const lo = d3.min(data, (d) => (on('hl') && d.spot_low !== null ? d.spot_low : d.spot_war)), hi = d3.max(data, (d) => (on('hl') && d.spot_high !== null ? d.spot_high : d.spot_war));
   const pd = Math.max((hi - lo) * 0.08, 0.05); const y = d3.scaleLinear().domain([lo - pd, hi + pd]).nice().range([H1, m.t]);
-  const vmax = d3.max(data, (d) => (d.spot_vol_musd || 0) + (d.swap_vol_musd || 0) + (d.fwd_vol_musd || 0)) || 1;
+  const vmax = d3.max(data, (d) => (on('spot') ? d.spot_vol_musd || 0 : 0) + (on('swap') ? d.swap_vol_musd || 0 : 0) + (on('fwd') ? d.fwd_vol_musd || 0 : 0)) || 1;
   const yv = d3.scaleLinear().domain([0, vmax]).nice().range([H1 + gap + H2, H1 + gap]);
   const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', 'Interbank USD/BDT weighted average rate with daily range, and daily spot, swap and forward volume');
   svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((v) => v.toFixed(2))).call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
@@ -2498,17 +2507,17 @@ dash.draw('fxib', (el) => {
   svg.append('g').attr('transform', `translate(0,${H1 + gap + H2})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(data.length > 130 ? d3.utcFormat('%b %y') : d3.utcFormat('%d %b')).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
   const X = (d) => x(LQ.parse(d.date));
   const ok = (d) => d.spot_war !== null;
-  svg.append('path').datum(data).style('fill', 'var(--lq-c5)').attr('opacity', 0.45).attr('d', d3.area().defined((d) => d.spot_high !== null && d.spot_low !== null).x(X).y0((d) => y(d.spot_low)).y1((d) => y(d.spot_high)));
-  svg.append('path').datum(data).attr('fill', 'none').style('stroke', 'var(--lq-c1)').attr('stroke-width', 2).attr('d', d3.line().defined(ok).x(X).y((d) => y(d.spot_war)));
+  if (on('hl')) svg.append('path').datum(data).style('fill', 'var(--lq-c5)').attr('opacity', 0.45).attr('d', d3.area().defined((d) => d.spot_high !== null && d.spot_low !== null).x(X).y0((d) => y(d.spot_low)).y1((d) => y(d.spot_high)));
+  if (on('war')) svg.append('path').datum(data).attr('fill', 'none').style('stroke', 'var(--lq-c1)').attr('stroke-width', 2).attr('d', d3.line().defined(ok).x(X).y((d) => y(d.spot_war)));
   const bw = Math.max(1, Math.min(14, ((W - m.l - m.r) / data.length) * 0.7));
-  const stack = [['spot_vol_musd', 'var(--lq-c2)', 'Spot'], ['swap_vol_musd', 'var(--lq-c3)', 'Swap'], ['fwd_vol_musd', 'var(--lq-c6)', 'Forward']];
+  const stack = [['spot_vol_musd', 'var(--lq-c2)', 'Spot', 'spot'], ['swap_vol_musd', 'var(--lq-c3)', 'Swap', 'swap'], ['fwd_vol_musd', 'var(--lq-c6)', 'Forward', 'fwd']].filter((s) => on(s[3]));
   for (const d of data) { let base = 0; for (const [f, c] of stack) { const v = d[f] || 0; if (!v) continue; svg.append('rect').attr('x', X(d) - bw / 2).attr('width', bw).attr('y', yv(base + v)).attr('height', yv(base) - yv(base + v)).style('fill', c); base += v; } }
   svg.append('text').attr('x', m.l).attr('y', H1 + gap - 6).text('Daily volume, US$ million: spot, swap, forward').style('font-size', '11px');
   const step = data.length > 1 ? (W - m.l - m.r) / (data.length - 1) : 20;
   svg.append('g').selectAll('rect.hov').data(data).join('rect').attr('class', 'hov').attr('x', (d) => X(d) - step / 2).attr('width', step).attr('y', m.t).attr('height', H1 + gap + H2 - m.t).attr('fill', 'transparent')
     .call((sel) => LQ.hoverTips(el, sel, (d) => [LQ.day(LQ.parse(d.date)), LQ.kv([['Weighted average', d.spot_war === null ? '–' : FXf4(d.spot_war), 0, 'var(--lq-c1)'], ['Highest', d.spot_high === null ? '–' : FXf4(d.spot_high), 0, 'var(--lq-c5)'], ['Lowest', d.spot_low === null ? '–' : FXf4(d.spot_low), 0, 'var(--lq-c5)'], ['Spot, $m (' + (d.spot_deals || 0) + ' deals)', d.spot_vol_musd === null ? '–' : FXf2(d.spot_vol_musd), 0, 'var(--lq-c2)'], ['Swap, $m (' + (d.swap_deals || 0) + ' deals)', FXf2(d.swap_vol_musd || 0), 0, 'var(--lq-c3)'], ['Forward, $m', FXf2(d.fwd_vol_musd || 0), 0, 'var(--lq-c6)']])], X, W));
   const lg = document.createElement('div'); lg.className = 'legend';
-  for (const [t, c] of [['Weighted average rate', 'var(--lq-c1)'], ['Day’s high to low', 'var(--lq-c5)'], ['Spot volume', 'var(--lq-c2)'], ['Swap volume', 'var(--lq-c3)'], ['Forward volume', 'var(--lq-c6)']]) { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; sp.append(i, t); lg.append(sp); }
+  for (const [t, c] of [['Weighted average rate', 'var(--lq-c1)', 'war'], ['Day’s high to low', 'var(--lq-c5)', 'hl'], ['Spot volume', 'var(--lq-c2)', 'spot'], ['Swap volume', 'var(--lq-c3)', 'swap'], ['Forward volume', 'var(--lq-c6)', 'fwd']].filter((x) => on(x[2]))) { const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; sp.append(i, t); lg.append(sp); }
   el.append(lg);
 });
 dash.draw('fxib-table', (tb) => {
