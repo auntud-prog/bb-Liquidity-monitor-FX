@@ -597,6 +597,13 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
         <option value="inr">Indian rupee (INR)</option>
       </select>
     </div>
+    <div class="ctlrow" data-usd-only><span>Rates</span>
+      <div class="seg chips" role="group" aria-label="US dollar rates shown">
+        <button type="button" data-hide-p="ratehide" data-hv="war" aria-pressed="true">Weighted average</button>
+        <button type="button" data-hide-p="ratehide" data-hv="bid" aria-pressed="true">Bid</button>
+        <button type="button" data-hide-p="ratehide" data-hv="ask" aria-pressed="true">Ask</button>
+      </div>
+    </div>
     <div class="ctlrow"><span>Time frame</span>
       <div class="seg" role="group" aria-label="Exchange rate time frame">
         <button type="button" data-tf-p="ratewin" data-tf-v="1m" aria-pressed="false">1M</button>
@@ -2525,11 +2532,12 @@ dash.draw('fxib-table', (tb) => {
 });
 
 document.querySelectorAll('#fx-cur-pick').forEach((sel) => sel.addEventListener('change', () => dash.setParams({ fxcur: sel.value === 'usd' ? null : sel.value })));
+dash.onData(() => { const u = (dash.params().fxcur || 'usd') === 'usd'; document.querySelectorAll('[data-usd-only]').forEach((e) => { e.style.display = u ? '' : 'none'; }); });
 const FXCUR = { usd: 'US dollar', eur: 'Euro', gbp: 'Pound sterling', jpy: 'Japanese yen', cnh: 'Chinese yuan (CNH)', inr: 'Indian rupee' };
 dash.draw('fxrates', (el) => {
   const s = dash.data('fx_rates_view'); if (s.status !== 'ok' || !s.data || !s.data.length) return LQ.failed(el, s);
   const cur = dash.params().fxcur || 'usd';
-  const ser = cur === 'usd' ? [{ f: 'usd_war', label: 'Weighted average', c: 'var(--lq-c1)', w: 2.2 }, { f: 'usd_bid', label: 'Bid', c: 'var(--lq-c2)', w: 1.4, dash: '5 3' }, { f: 'usd_ask', label: 'Ask', c: 'var(--lq-c3)', w: 1.4, dash: '1.5 2.5' }] : [{ f: cur, label: FXCUR[cur] + ', taka per unit (mid)', c: 'var(--lq-c2)', w: 2.2 }];
+  const ser = cur === 'usd' ? [{ f: 'usd_war', label: 'Weighted average', c: 'var(--lq-c1)', w: 2.2 }, { f: 'usd_bid', label: 'Bid', c: 'var(--lq-c2)', w: 1.4, dash: '5 3' }, { f: 'usd_ask', label: 'Ask', c: 'var(--lq-c3)', w: 1.4, dash: '1.5 2.5' }].filter((s) => !FXhidden('ratehide').includes(s.f.slice(4))) : [{ f: cur, label: FXCUR[cur] + ', taka per unit (mid)', c: 'var(--lq-c2)', w: 2.2 }];
   const dp = cur === 'jpy' || cur === 'inr' ? 4 : 2;
   FXlineChart(el, s.data, ser, { aria: `${FXCUR[cur]} exchange rate against the taka`, legend: true, yfmt: (v) => v.toFixed(dp), vfmt: FXf4 });
 });
