@@ -293,6 +293,9 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 .lq .fxkpis .kpi .v { font-size: 30px; }
 .lq .fxsec .ctlrow { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin: 0 0 var(--cds-gap-sm); font-size: 13px; color: var(--lq-muted); }
 .lq .fxsec select.dash-select { min-width: 200px; background-color: var(--lq-paper); }
+.lq .fxsec [data-custom-for] label { display: inline; width: auto; margin: 0; }
+.lq .fxsec [data-custom-for] input.fx-date { width: auto; flex: 0 0 auto; display: inline-block; margin: 0; }
+.lq .fxsec input.fx-date { font: inherit; font-size: 14px; padding: 4px 8px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background-color: var(--lq-paper); color: var(--color-fg); }
 @media (max-width: 600px) { .lq .fxsec .seg { flex-wrap: wrap; } .lq .fxsec .seg button { padding: 6px 9px; font-size: 13px; white-space: nowrap; } .lq .fxsec select.dash-select { min-width: 0; max-width: 100%; } }
 .lq .fxsec .linklist { margin: 8px 0 0; padding-left: 18px; line-height: 1.8; }
 .lq .fxsec .linklist a, .lq .fxsec a.src { color: var(--lq-navy-2); }
@@ -541,7 +544,13 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
         <button type="button" data-tf-p="ibwin" data-tf-v="6m" aria-pressed="false">6M</button>
         <button type="button" data-tf-p="ibwin" data-tf-v="1y" aria-pressed="false">1YR</button>
         <button type="button" data-tf-p="ibwin" data-tf-v="all" aria-pressed="true">All</button>
+        <button type="button" data-tf-p="ibwin" data-tf-v="custom" aria-pressed="false">Custom</button>
       </div>
+    </div>
+    <div class="ctlrow" data-custom-for="ibwin" style="display: none"><label for="fx-ibwin-from">From</label>
+      <input type="date" class="dash-select fx-date" id="fx-ibwin-from" data-cp="ibwinfrom" aria-label="From date">
+      <label for="fx-ibwin-to">To</label>
+      <input type="date" class="dash-select fx-date" id="fx-ibwin-to" data-cp="ibwinto" aria-label="To date">
     </div>
     <div class="fig tall" data-draw="fxib" data-source="fx_ib_view"></div>
     <p class="note">Source: <a class="src" href="https://www.bb.org.bd/en/index.php/fxmarket/interbank_fxmarket">bb.org.bd, Interbank FX Market</a></p>
@@ -601,7 +610,13 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
         <button type="button" data-tf-p="refwin" data-tf-v="6m" aria-pressed="false">6M</button>
         <button type="button" data-tf-p="refwin" data-tf-v="1y" aria-pressed="false">1YR</button>
         <button type="button" data-tf-p="refwin" data-tf-v="all" aria-pressed="true">All</button>
+        <button type="button" data-tf-p="refwin" data-tf-v="custom" aria-pressed="false">Custom</button>
       </div>
+    </div>
+    <div class="ctlrow" data-custom-for="refwin" style="display: none"><label for="fx-refwin-from">From</label>
+      <input type="date" class="dash-select fx-date" id="fx-refwin-from" data-cp="refwinfrom" aria-label="From date">
+      <label for="fx-refwin-to">To</label>
+      <input type="date" class="dash-select fx-date" id="fx-refwin-to" data-cp="refwinto" aria-label="To date">
     </div>
     <div class="fig" data-draw="fxref" data-source="fx_ref_view"></div>
     <div class="legend"><span><i style="background: var(--lq-c1)"></i>Operation till 11:00 AM</span><span><i style="background: var(--lq-c2)"></i>Operation till 05:00 PM</span></div>
@@ -613,12 +628,18 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
     <p class="note">Each bar is one auction's accepted amount, US$ million. Above the line: BB bought dollars from banks (adds taka liquidity). Below: BB sold dollars (absorbs taka). BB has published FX auction results since its first auction in July 2025, so "All" shows every auction.</p>
     <div class="ctlrow"><span>Time frame</span>
       <div class="seg" role="group" aria-label="Auction time frame">
-        <button type="button" data-aucwin="1m" aria-pressed="false">1M</button>
-        <button type="button" data-aucwin="3m" aria-pressed="false">3M</button>
-        <button type="button" data-aucwin="6m" aria-pressed="false">6M</button>
-        <button type="button" data-aucwin="1y" aria-pressed="false">1YR</button>
-        <button type="button" data-aucwin="all" aria-pressed="true">All</button>
+        <button type="button" data-tf-p="aucwin" data-tf-v="1m" aria-pressed="false">1M</button>
+        <button type="button" data-tf-p="aucwin" data-tf-v="3m" aria-pressed="false">3M</button>
+        <button type="button" data-tf-p="aucwin" data-tf-v="6m" aria-pressed="false">6M</button>
+        <button type="button" data-tf-p="aucwin" data-tf-v="1y" aria-pressed="false">1YR</button>
+        <button type="button" data-tf-p="aucwin" data-tf-v="all" aria-pressed="true">All</button>
+        <button type="button" data-tf-p="aucwin" data-tf-v="custom" aria-pressed="false">Custom</button>
       </div>
+    </div>
+    <div class="ctlrow" data-custom-for="aucwin" style="display: none"><label for="fx-aucwin-from">From</label>
+      <input type="date" class="dash-select fx-date" id="fx-aucwin-from" data-cp="aucwinfrom" aria-label="From date">
+      <label for="fx-aucwin-to">To</label>
+      <input type="date" class="dash-select fx-date" id="fx-aucwin-to" data-cp="aucwinto" aria-label="To date">
     </div>
     <p class="note" data-draw="fxauc-sum" data-source="fx_auc_view">—</p>
     <div class="fig short" data-draw="fxauc" data-source="fx_auc_view"></div>
@@ -637,7 +658,20 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 
   <div class="card fxsec" id="fx-acu" data-fxtab="acu" hidden>
     <h2>ACU payment: net settlement per bi-month</h2>
-    <p class="note">Bangladesh's net settlement through the Asian Clearing Union, paid every two months, US$ million. All periods BB publishes, not limited by the period buttons.</p>
+    <p class="note">Bangladesh's net settlement through the Asian Clearing Union, paid every two months, US$ million, from January-February 2024.</p>
+    <div class="ctlrow"><span>Time frame</span>
+      <div class="seg" role="group" aria-label="ACU time frame">
+        <button type="button" data-tf-p="acuwin" data-tf-v="1y" aria-pressed="false">1YR</button>
+        <button type="button" data-tf-p="acuwin" data-tf-v="2y" aria-pressed="false">2YR</button>
+        <button type="button" data-tf-p="acuwin" data-tf-v="all" aria-pressed="true">All</button>
+        <button type="button" data-tf-p="acuwin" data-tf-v="custom" aria-pressed="false">Custom</button>
+      </div>
+    </div>
+    <div class="ctlrow" data-custom-for="acuwin" style="display: none"><label for="fx-acuwin-from">From</label>
+      <select class="dash-select" id="fx-acuwin-from" data-rp="acuwinfrom" data-cm="from" aria-label="From month"></select>
+      <label for="fx-acuwin-to">To</label>
+      <select class="dash-select" id="fx-acuwin-to" data-rp="acuwinto" data-cm="to" aria-label="To month"></select>
+    </div>
     <div class="fig short" data-draw="fxacu" data-source="fx_acu"></div>
     <p class="note">Source: <a class="src" href="https://www.bb.org.bd/en/index.php/fxmarket/acu_payment">bb.org.bd, ACU Payment</a></p>
   </div>
@@ -670,7 +704,13 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
         <button type="button" data-tf-p="reswin" data-tf-v="2y" aria-pressed="false">2YR</button>
         <button type="button" data-tf-p="reswin" data-tf-v="all" aria-pressed="true">All</button>
         <button type="button" data-tf-p="reswin" data-tf-v="fy" aria-pressed="false">Fiscal years</button>
+        <button type="button" data-tf-p="reswin" data-tf-v="custom" aria-pressed="false">Custom</button>
       </div>
+    </div>
+    <div class="ctlrow" data-custom-for="reswin" style="display: none"><label for="fx-reswin-from">From</label>
+      <input type="date" class="dash-select fx-date" id="fx-reswin-from" data-cp="reswinfrom" aria-label="From date">
+      <label for="fx-reswin-to">To</label>
+      <input type="date" class="dash-select fx-date" id="fx-reswin-to" data-cp="reswinto" aria-label="To date">
     </div>
     <p class="note" data-draw="fxres-sum" data-source="fx_weekly_indicators">—</p>
     <div class="fig short" data-draw="fxres" data-source="fx_weekly_indicators"></div>
@@ -824,7 +864,13 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
         <button type="button" data-tf-p="tradewin" data-tf-v="1y" aria-pressed="false">1YR</button>
         <button type="button" data-tf-p="tradewin" data-tf-v="2y" aria-pressed="false">2YR</button>
         <button type="button" data-tf-p="tradewin" data-tf-v="all" aria-pressed="true">All</button>
+        <button type="button" data-tf-p="tradewin" data-tf-v="custom" aria-pressed="false">Custom</button>
       </div>
+    </div>
+    <div class="ctlrow" data-custom-for="tradewin" style="display: none"><label for="fx-tradewin-from">From</label>
+      <select class="dash-select" id="fx-tradewin-from" data-rp="tradewinfrom" data-cm="from" aria-label="From month"></select>
+      <label for="fx-tradewin-to">To</label>
+      <select class="dash-select" id="fx-tradewin-to" data-rp="tradewinto" data-cm="to" aria-label="To month"></select>
     </div>
     <div class="fig" data-draw="fxtrade" data-source="fx_weekly_indicators"></div>
     <div class="legend"><span><i style="background: var(--lq-c3)"></i>Exports (f.o.b.)</span><span><i style="background: var(--lq-c2)"></i>Imports (f.o.b.)</span></div>
@@ -2175,7 +2221,21 @@ const FXwk = (rows) => FXsorted((rows || []).filter((r) => String(r.period).leng
 const FXtrade = (rows) => FXsorted((rows || []).filter((r) => String(r.period).length === 7), 'period').map((r) => ({ month: r.period, exp: FXN(r.export_fob_musd), imp: FXN(r.import_fob_musd), impcf: FXN(r.import_cf_musd) }));
 const FXWIN = { '1m': 1, '3m': 3, '6m': 6, '1y': 12, '2y': 24 };
 const FXtf = (p) => dash.params()[p] || 'all';
+// custom from/to range: params <p>from and <p>to hold YYYY-MM-DD (daily, weekly) or YYYY-MM (monthly); empty = first or latest
+const FXcustomUI = (p, ks) => {
+  if (typeof document === 'undefined' || !ks.length) return;
+  const q = dash.params();
+  document.querySelectorAll(`input[data-cp="${p}from"], input[data-cp="${p}to"]`).forEach((e) => { e.min = ks[0]; e.max = ks[ks.length - 1]; const v = q[e.dataset.cp] || (e.dataset.cp.endsWith('from') ? ks[0] : ks[ks.length - 1]); if (e.value !== v && document.activeElement !== e) e.value = v; });
+  document.querySelectorAll(`select[data-rp="${p}from"], select[data-rp="${p}to"]`).forEach((e) => { const o = (e.dataset.cm === 'to' ? [...ks].reverse() : ks).map((k) => ({ v: k, l: FXmon(k) })); RMfill(e.id, o, q[e.dataset.rp]); });
+};
+const FXcustom = (rows, key, p) => {
+  if (!rows.length) return rows;
+  const ks = rows.map((r) => r[key]); FXcustomUI(p, ks);
+  const q = dash.params(), a = q[p + 'from'] || ks[0], b = q[p + 'to'] || ks[ks.length - 1], lo = a <= b ? a : b, hi = a <= b ? b : a;
+  return rows.filter((r) => r[key] >= lo && r[key] <= hi);
+};
 const FXwin = (rows, key, p, monthly) => {
+  if (FXtf(p) === 'custom') return FXcustom(rows, key, p);
   const m = FXWIN[FXtf(p)]; if (!m || !rows.length) return rows;
   const P = (v) => LQ.parse(monthly ? v + '-01' : v); const from = d3.utcMonth.offset(P(rows[rows.length - 1][key]), -m);
   return rows.filter((r) => P(r[key]) > from);
@@ -2215,9 +2275,10 @@ dash.calc('fx_auc_view', {
   fn: (auctions, interbank) => {
     const ib = FXsorted(interbank, 'date'); const all = FXsorted(auctions, 'auction_date');
     const lastD = ib.length ? ib[ib.length - 1].date : (all.length ? all[all.length - 1].auction_date : null); if (!lastD) return [];
-    const months = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 }[dash.params().aucwin || 'all'];
+    const months = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 }[dash.params().aucwin] || 0;
     const from = months ? d3.utcMonth.offset(LQ.parse(lastD), -months) : new Date(0);
-    return all.filter((r) => LQ.parse(r.auction_date) > from).map((r) => ({ auction_date: r.auction_date, settlement_date: r.settlement_date, type: r.type, bids: FXN(r.bids), bid_amount_musd: FXN(r.bid_amount_musd), bid_range: r.bid_range, accepted_bids: FXN(r.accepted_bids), accepted_musd: FXN(r.accepted_musd), cutoff_rate: FXN(r.cutoff_rate), war: FXN(r.war), signed: (/sell/i.test(r.type) ? -1 : 1) * (FXN(r.accepted_musd) || 0) }));
+    const sel = dash.params().aucwin === 'custom' ? FXcustom(all, 'auction_date', 'aucwin') : all.filter((r) => LQ.parse(r.auction_date) > from);
+    return sel.map((r) => ({ auction_date: r.auction_date, settlement_date: r.settlement_date, type: r.type, bids: FXN(r.bids), bid_amount_musd: FXN(r.bid_amount_musd), bid_range: r.bid_range, accepted_bids: FXN(r.accepted_bids), accepted_musd: FXN(r.accepted_musd), cutoff_rate: FXN(r.cutoff_rate), war: FXN(r.war), signed: (/sell/i.test(r.type) ? -1 : 1) * (FXN(r.accepted_musd) || 0) }));
   },
 });
 dash.calc('fx_summary', {
@@ -2380,8 +2441,6 @@ dash.draw('fxauc', (el) => {
     tip: (d) => [LQ.day(LQ.parse(d.auction_date)), LQ.kv([['BB ' + (d.signed >= 0 ? 'bought' : 'sold') + ', $m', FXf2(d.accepted_musd), 0, d.signed >= 0 ? 'var(--color-ok)' : 'var(--color-bad)'], ['Bids received', `${d.bids} for $${FXf2(d.bid_amount_musd)}m`], ['Bid range', d.bid_range], ['Cut-off rate', FXf2(d.cutoff_rate)], ['Weighted average rate', FXf2(d.war)]])],
   });
 });
-document.querySelectorAll('[data-aucwin]').forEach((b) => b.addEventListener('click', () => dash.setParams({ aucwin: b.dataset.aucwin === 'all' ? null : b.dataset.aucwin })));
-dash.onData(() => { const w = dash.params().aucwin || 'all'; document.querySelectorAll('[data-aucwin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.aucwin === w))); });
 dash.draw('fxauc-sum', (el) => {
   const s = dash.data('fx_auc_view'); if (s.status !== 'ok' || !s.data) { el.textContent = '—'; return; }
   const d = s.data; if (!d.length) { el.textContent = 'No auctions in this time frame.'; return; }
@@ -2398,7 +2457,7 @@ dash.draw('fxauc-table', (tb) => {
 });
 dash.draw('fxacu', (el) => {
   const s = dash.data('fx_acu'); if (s.status !== 'ok' || !s.data || !s.data.length) return LQ.failed(el, s);
-  const data = FXsorted(s.data, 'period_end').map((r) => ({ period_end: r.period_end, period: r.period, v: FXN(r.net_settlement_musd) }));
+  const data = FXwin(FXsorted(s.data, 'period_end'), 'period_end', 'acuwin', true).map((r) => ({ period_end: r.period_end, period: r.period, v: FXN(r.net_settlement_musd) }));
   FXbarChart(el, data, [{ f: 'v', c: 'var(--lq-c2)' }], { x: 'period_end', aria: 'ACU net settlement by bi-month', yfmt: (v) => '$' + FXf0(v) + 'm', xlab: (m) => FXmon(m), tip: (d) => [d.period, LQ.kv([['Net settlement, $m', FXf2(d.v), 0, 'var(--lq-c2)']])] });
 });
 const BOPP = { fy: [['fy2024_25', 'FY2024-25', 'var(--lq-c3)'], ['fy2025_26', 'FY2025-26', 'var(--lq-c2)']], q1: [['q1_2025_26', 'Jul-Sep 2025-26', 'var(--lq-c3)'], ['q1_2026_27', 'Jul-Sep 2026-27 (P)', 'var(--lq-c2)']] };
@@ -2464,6 +2523,8 @@ const RMmonthly = () => {
   for (const r of rows) { r.prov = r.src === 'pdf' && r.month > lastLive; const w = wk.filter((q) => q.item === 'Grand Total' && q.period.slice(0, 7) === r.month).map((q) => q.period).sort(); r.to = w.length ? w[w.length - 1] : null; }
   return rows;
 };
+document.querySelectorAll('input[data-cp]').forEach((e) => e.addEventListener('change', () => { if (e.value) dash.setParams({ [e.dataset.cp]: e.value }); }));
+dash.onData(() => document.querySelectorAll('[data-custom-for]').forEach((e) => { e.style.display = FXtf(e.dataset.customFor) === 'custom' ? '' : 'none'; }));
 dash.onData(() => { const c = FXtf('remwin') === 'custom'; document.querySelectorAll('[data-rem-custom]').forEach((e) => { e.style.display = c ? '' : 'none'; }); });
 dash.draw('fxrem-sum', (el) => {
   const rows = RMmonthly(); if (!rows.length) { el.textContent = '—'; return; }
