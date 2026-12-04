@@ -323,8 +323,8 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
       </p>
     </div>
     <div class="ctl" id="window-control">
-      <span>Period</span>
-      <div class="seg" role="group" aria-label="Period">
+      <span class="mm-only">Period</span>
+      <div class="seg mm-only" role="group" aria-label="Period">
         <button type="button" data-win="1m" aria-pressed="false">1M</button>
         <button type="button" data-win="3m" aria-pressed="false">3M</button>
         <button type="button" data-win="6m" aria-pressed="false">6M</button>
@@ -508,28 +508,28 @@ html body .lq #kpis .kpi .v, html body .lq #kpis .kpi .v b { font-family: Georgi
 
   <div class="kpis fxkpis fxsec" id="fx-kpis" data-fxtab="all" hidden>
     <div class="kpi" id="fx-kpi-war">
-      <div class="l">Interbank USD/BDT, weighted average</div>
+      <div class="l">Interbank USD/BDT, weighted average, last 7 days</div>
       <div class="v" data-draw="fx-k-war" data-source="fx_summary" data-field="war_latest" data-row="0">—</div>
       <div class="n" data-draw="fx-k-war-n">—</div>
     </div>
     <div class="kpi" id="fx-kpi-vol">
-      <div class="l">Interbank volume in period, US$ million</div>
+      <div class="l">Interbank spot volume, last 7 days, US$ million</div>
       <div class="v" data-draw="fx-k-vol" data-source="fx_summary" data-field="spot_vol" data-row="0">—</div>
       <div class="n" data-draw="fx-k-vol-n">—</div>
     </div>
     <div class="kpi" id="fx-kpi-auc">
-      <div class="l">BB FX auctions in period, net US$ million</div>
-      <div class="v" data-draw="fx-k-auc" data-source="fx_summary" data-field="auc_net" data-row="0">—</div>
+      <div class="l">BB FX auctions, last 30 days, US$ million: bought / sold</div>
+      <div class="v" data-draw="fx-k-auc" data-source="fx_summary" data-field="auc_bought" data-row="0">—</div>
       <div class="n" data-draw="fx-k-auc-n">—</div>
     </div>
     <div class="kpi" id="fx-kpi-res">
-      <div class="l">Gross FX reserves, US$ million</div>
+      <div class="l">Gross FX reserves, US$ million, change over last 30 days</div>
       <div class="v" data-draw="fx-k-res" data-source="fx_summary" data-field="res_gross" data-row="0">—</div>
       <div class="n" data-draw="fx-k-res-n">—</div>
     </div>
     <div class="kpi" id="fx-kpi-rem">
-      <div class="l">Remittances, latest month, US$ million</div>
-      <div class="v" data-draw="fx-k-rem" data-source="fx_summary" data-field="remit_latest" data-row="0">—</div>
+      <div class="l">Remittances, last 30 days, US$ million</div>
+      <div class="v" data-draw="fx-k-rem" data-source="fx_summary" data-field="remit_30" data-row="0">—</div>
       <div class="n" data-draw="fx-k-rem-n">—</div>
     </div>
   </div>
@@ -2283,21 +2283,35 @@ dash.calc('fx_auc_view', {
 });
 dash.calc('fx_summary', {
   title: 'FX Market headline figures',
-  description: 'Latest interbank weighted average rate and its change over the period; spot and swap volume over the period; BB auction purchases and sales over the period; latest weekly gross and BPM6 reserves (BB Weekly Selected Economic Indicators) and change on about a year earlier; latest month of remittances and change on the same month a year earlier.',
-  inputs: ['fx_interbank', 'fx_auctions', 'fx_weekly_indicators', 'fx_remittances'],
-  fn: (interbank, auctions, weekly, remittances) => {
-    const ib = FXcut(FXsorted(interbank, 'date'), 'date'); if (!ib.length) return [];
-    const z = ib[ib.length - 1], a = ib[0], lastD = z.date, from = d3.utcMonth.offset(LQ.parse(lastD), -LQ.winMonths());
-    const auc = FXsorted(auctions, 'auction_date').filter((r) => LQ.parse(r.auction_date) > from);
+  description: 'Fixed windows, not tied to any filter: interbank weighted average rate (average of the last 7 days, latest day and change over the 7 days) and spot volume over the last 7 days; BB auction purchases and sales over the last 30 days; latest weekly gross and BPM6 reserves and their change since the weekly figure nearest to 30 days earlier (BB Weekly Selected Economic Indicators); remittances over the last 30 days from BB weekly figures (Last Update report), falling back to the latest month.',
+  inputs: ['fx_interbank', 'fx_auctions', 'fx_weekly_indicators', 'fx_remittances', 'fx_remit_detail'],
+  fn: (interbank, auctions, weekly, remittances, detail) => {
+    const all = FXsorted(interbank, 'date'); if (!all.length) return [];
+    const z = all[all.length - 1], lastD = z.date, d7 = d3.utcDay.offset(LQ.parse(lastD), -7);
+    const ib = all.filter((r) => LQ.parse(r.date) > d7), wars = ib.map((r) => FXN(r.spot_war)).filter((v) => v !== null), a = ib.find((r) => FXN(r.spot_war) !== null) || z;
+    const base = all.filter((r) => LQ.parse(r.date) <= d7 && FXN(r.spot_war) !== null).pop();
+    const aucAll = FXsorted(auctions, 'auction_date'), aLast = aucAll.length ? aucAll[aucAll.length - 1].auction_date : lastD;
+    const aEnd = lastD > aLast ? lastD : aLast, a30 = d3.utcDay.offset(LQ.parse(aEnd), -30);
+    const auc = aucAll.filter((r) => LQ.parse(r.auction_date) > a30);
     const bought = d3.sum(auc.filter((r) => !/sell/i.test(r.type)), (r) => FXN(r.accepted_musd)), sold = d3.sum(auc.filter((r) => /sell/i.test(r.type)), (r) => FXN(r.accepted_musd));
-    const res = FXwk(weekly), rz = res[res.length - 1] || {}, yAgo = rz.date ? d3.utcDay.offset(LQ.parse(rz.date), -365) : null, ry = yAgo ? res.filter((r) => LQ.parse(r.date) <= yAgo).pop() : null;
-    const rem = FXsorted(remittances, 'month'), mz = rem[rem.length - 1] || {}, my = rem.find((r) => r.month === `${+String(mz.month).slice(0, 4) - 1}${String(mz.month).slice(4)}`);
+    const res = FXwk(weekly), rz = res[res.length - 1] || {}, r30 = rz.date ? d3.utcDay.offset(LQ.parse(rz.date), -30) : null, rb = r30 ? res.slice(0, -1).reduce((best, r) => (!best || Math.abs(LQ.parse(r.date) - r30) < Math.abs(LQ.parse(best.date) - r30) ? r : best), null) : null;
+    const wk = (detail || []).filter((r) => r.section === 'prov_week' && r.item === 'Grand Total' && FXN(r.value) !== null).sort((p, q) => (p.period < q.period ? -1 : 1));
+    let remit_30 = null, remit_from = null, remit_to = null, remit_weeks = 0, remit_basis = null;
+    if (wk.length) {
+      const L = wk[wk.length - 1].period, from = d3.utcDay.offset(LQ.parse(L), -29);
+      const start = (k) => { const pv = wk[k - 1]; return pv && pv.period.slice(0, 7) === wk[k].period.slice(0, 7) ? d3.utcDay.offset(LQ.parse(pv.period), 1) : LQ.parse(wk[k].period.slice(0, 7) + '-01'); };
+      const inW = wk.map((r, k) => ({ r, s: start(k) })).filter((x) => x.s >= from);
+      if (inW.length) { remit_30 = +d3.sum(inW, (x) => FXN(x.r.value)).toFixed(2); remit_from = d3.utcFormat('%Y-%m-%d')(inW[0].s); remit_to = L; remit_weeks = inW.length; remit_basis = 'weekly'; }
+    }
+    const rem = FXsorted(remittances, 'month'), mz = rem[rem.length - 1] || {};
+    if (remit_30 === null && mz.month) { remit_30 = FXN(mz.remit_musd); remit_basis = 'month'; remit_from = mz.month + '-01'; remit_to = mz.month; }
     return [{
-      war_latest: FXN(z.spot_war), war_date: lastD, war_first: FXN(a.spot_war), war_first_date: a.date, war_change: +(FXN(z.spot_war) - FXN(a.spot_war)).toFixed(4),
-      spot_vol: +d3.sum(ib, (r) => FXN(r.spot_vol_musd)).toFixed(2), spot_deals: d3.sum(ib, (r) => FXN(r.spot_deals)), swap_vol: +d3.sum(ib, (r) => FXN(r.swap_vol_musd)).toFixed(2), days: ib.length,
-      auc_bought: +bought.toFixed(2), auc_sold: +sold.toFixed(2), auc_net: +(bought - sold).toFixed(2), auc_count: auc.length,
-      res_gross: FXN(rz.gross_musd), res_bpm6: FXN(rz.bpm6_musd), res_date: rz.date || null, res_yoy: ry ? +(FXN(rz.gross_musd) - FXN(ry.gross_musd)).toFixed(1) : null, res_yoy_date: ry ? ry.date : null,
-      remit_latest: FXN(mz.remit_musd), remit_month: mz.month || null, remit_yoy_pct: my ? +((FXN(mz.remit_musd) / FXN(my.remit_musd) - 1) * 100).toFixed(1) : null,
+      war_latest: FXN(z.spot_war), war_date: lastD, war_avg7: wars.length ? +d3.mean(wars).toFixed(4) : null, war_from: a.date,
+      war_change: base ? +(FXN(z.spot_war) - FXN(base.spot_war)).toFixed(4) : null, war_base_date: base ? base.date : null,
+      spot_vol: +d3.sum(ib, (r) => FXN(r.spot_vol_musd)).toFixed(2), spot_deals: d3.sum(ib, (r) => FXN(r.spot_deals)), swap_vol: +d3.sum(ib, (r) => FXN(r.swap_vol_musd)).toFixed(2), days: ib.length, vol_from: ib.length ? ib[0].date : null,
+      auc_bought: +bought.toFixed(2), auc_sold: +sold.toFixed(2), auc_net: +(bought - sold).toFixed(2), auc_count: auc.length, auc_from: d3.utcFormat('%Y-%m-%d')(d3.utcDay.offset(a30, 1)), auc_to: aEnd,
+      res_gross: FXN(rz.gross_musd), res_bpm6: FXN(rz.bpm6_musd), res_date: rz.date || null, res_ch30: rb ? +(FXN(rz.gross_musd) - FXN(rb.gross_musd)).toFixed(1) : null, res_base_date: rb ? rb.date : null, res_base: rb ? FXN(rb.gross_musd) : null,
+      remit_30, remit_from, remit_to, remit_weeks, remit_basis,
     }];
   },
 });
@@ -2312,22 +2326,23 @@ dash.draw('fxfinding', (el) => {
   const r = FXsum(); if (!r) { el.textContent = '—'; return; }
   const facts = [
     [`Tk ${FXf2(r.war_latest)}`, `per US dollar, interbank ${LQ.dayShort(LQ.parse(r.war_date))}`],
-    [`${FXsg(r.war_change, FXf2)}`, `taka since ${d3.utcFormat('%d %b %y')(LQ.parse(r.war_first_date))}`],
-    [`$${FXf0(Math.abs(r.auc_net))}m`, r.auc_count ? (r.auc_net >= 0 ? 'net bought by BB at auction' : 'net sold by BB at auction') : 'no BB auctions in period'],
+    ...(r.war_change === null ? [] : [[`${FXsg(r.war_change, FXf2)}`, `taka since ${d3.utcFormat('%d %b %y')(LQ.parse(r.war_base_date))}`]]),
+    r.auc_count ? [`$${FXf0(r.auc_bought)}m / $${FXf0(r.auc_sold)}m`, 'bought / sold by BB at auction, last 30 days'] : ['No', 'BB FX auctions in the last 30 days'],
     [`$${FXf1(r.res_gross / 1000)}bn`, `gross reserves, ${LQ.dayShort(LQ.parse(r.res_date))}`],
   ];
   el.replaceChildren(...facts.map(([v, t]) => { const sp = document.createElement('span'); sp.className = 'fact'; const b = document.createElement('b'); b.textContent = v; sp.append(b, ' ' + t); return sp; }));
 });
-dash.draw('fx-k-war', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, FXf2(r.war_latest)); });
-dash.draw('fx-k-war-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, `${LQ.day(LQ.parse(r.war_date))}\n${FXsg(r.war_change, FXf2)} since ${d3.utcFormat('%d %b %y')(LQ.parse(r.war_first_date))} (taka weaker if +)`); });
+const FXd = (s) => LQ.day(LQ.parse(s)), FXds = (s) => d3.utcFormat('%d %b')(LQ.parse(s));
+dash.draw('fx-k-war', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, r.war_avg7 === null ? '—' : FXf2(r.war_avg7)); });
+dash.draw('fx-k-war-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, `Average, ${FXds(r.war_from)} to ${FXd(r.war_date)}\nLatest ${FXf2(r.war_latest)}` + (r.war_change === null ? '' : `, ${FXsg(r.war_change, FXf2)} on ${FXds(r.war_base_date)} (taka weaker if +)`)); });
 dash.draw('fx-k-vol', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, FXf0(r.spot_vol)); });
-dash.draw('fx-k-vol-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, `Spot, ${FXf0(r.spot_deals)} deals over ${r.days} days\nSwaps: $${FXf0(r.swap_vol)}m`); });
-dash.draw('fx-k-auc', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, FXsg(r.auc_net, FXf0), r.auc_net > 0 ? 'pos' : r.auc_net < 0 ? 'neg' : ''); });
-dash.draw('fx-k-auc-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, r.auc_count ? `Bought $${FXf0(r.auc_bought)}m, sold $${FXf0(r.auc_sold)}m\nin ${r.auc_count} auction${r.auc_count > 1 ? 's' : ''}` : 'No auctions in the period shown'); });
-dash.draw('fx-k-res', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, FXf0(r.res_gross)); });
-dash.draw('fx-k-res-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, `${LQ.day(LQ.parse(r.res_date))}; BPM6 ${FXf0(r.res_bpm6)}` + (r.res_yoy === null ? '' : `\n${FXsg(r.res_yoy, FXf0)} since ${LQ.day(LQ.parse(r.res_yoy_date))}`)); });
-dash.draw('fx-k-rem', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, FXf0(r.remit_latest)); });
-dash.draw('fx-k-rem-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, FXmon(r.remit_month) + (r.remit_yoy_pct === null ? '' : `\n${FXsg(r.remit_yoy_pct, FXf1)}% on ${FXmon(`${+r.remit_month.slice(0, 4) - 1}${r.remit_month.slice(4)}`)}`)); });
+dash.draw('fx-k-vol-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, r.days ? `${FXds(r.vol_from)} to ${FXd(r.war_date)}: ${FXf0(r.spot_deals)} deals on ${r.days} trading day${r.days > 1 ? 's' : ''}\nSwaps: $${FXf0(r.swap_vol)}m` : 'No trading in the last 7 days'); });
+dash.draw('fx-k-auc', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, `${FXf0(r.auc_bought)} / ${FXf0(r.auc_sold)}`); });
+dash.draw('fx-k-auc-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, `${FXds(r.auc_from)} to ${FXd(r.auc_to)}\n` + (r.auc_count ? `${r.auc_count} auction${r.auc_count > 1 ? 's' : ''}; net ${FXsg(r.auc_net, FXf0)}` : 'No auctions')); });
+dash.draw('fx-k-res', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); if (r.res_ch30 === null) return FXput(el, FXf0(r.res_gross)); FXput(el, FXsg(r.res_ch30, FXf0), r.res_ch30 > 0 ? 'pos' : r.res_ch30 < 0 ? 'neg' : ''); });
+dash.draw('fx-k-res-n', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, `Gross ${FXf0(r.res_gross)} on ${FXd(r.res_date)} (BPM6 ${FXf0(r.res_bpm6)})` + (r.res_base_date ? `\nfrom ${FXf0(r.res_base)} on ${FXd(r.res_base_date)}` : '')); });
+dash.draw('fx-k-rem', (el) => { const r = FXsum(); if (!r) return FXput(el, '—'); FXput(el, r.remit_30 === null ? '—' : FXf0(r.remit_30)); });
+dash.draw('fx-k-rem-n', (el) => { const r = FXsum(); if (!r || r.remit_30 === null) return FXput(el, '—'); FXput(el, r.remit_basis === 'weekly' ? `${FXds(r.remit_from)} to ${FXd(r.remit_to)}, ${r.remit_weeks} BB weekly figure${r.remit_weeks > 1 ? 's' : ''}\nProvisional` : `${FXmon(r.remit_to)} (latest month; no weekly figures)`); });
 
 // shared chart pieces
 const FXaxes = (svg, x, y, W, H, m, yfmt, xfmt, n, tv) => {
