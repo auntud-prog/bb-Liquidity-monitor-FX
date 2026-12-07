@@ -1059,7 +1059,7 @@ const out = new Map();
 const rename = { 'CB Repo (Finetuning) 1-Day': 'CB Repo Overnight' };
 for (const r of history) out.set(key(r), { date: r.date, instrument: rename[r.instrument] || r.instrument, family: r.family, offered: num(r.offered), maturity: num(r.maturity), net: num(r.net), source: r.release });
 const omoDates = [...out.values()].map((r) => r.date).sort();
-const first = omoDates[0] || '0000', last = omoDates[omoDates.length - 1] || '0000';
+const first = omoDates[0] || '0000', last = dash.params().show === 'gsec' ? gsec.filter((g) => g.kind === 'issue').map((g) => g.date).sort().pop() : omoDates[omoDates.length - 1] || '0000';
 for (const g of gsec) {
 if (g.date > last) continue;
 const k = g.date + '|' + g.instrument;
@@ -1153,7 +1153,7 @@ return r.map(([family, t]) => ({ family, offered: r2(t.offered), maturity: r2(t.
 <script>
 dash.calc('callmoney_view', {
 title: 'Call money market per day, period shown',
-description: 'From BB’s daily interbank money market statement: overnight amount, highest, lowest and average rate and deals, plus total amount and amount-weighted average rate across all tenors, and amount, weighted average, highest and lowest rate for short-notice (2-14 days) deals. 1M, 3M, 6M and 1YR count back from the latest day.',
+description: 'BB daily interbank money market statement: overnight, all-tenor and short-notice amounts and rates, period shown.',
 inputs: ['callmoney'],
 fn: (cm) => {
 const n = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
@@ -1317,7 +1317,8 @@ const facts = [
 el.replaceChildren(...facts.map(([v, t, pre]) => { const sp = document.createElement('span'); sp.className = 'fact'; const b = document.createElement('b'); b.textContent = v; if (pre) sp.append(pre); sp.append(b, ' ' + t); return sp; }));
 });
 dash.draw('k-latest', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); put(el, LQ.sfmt(s.data[0].latest_net), sign(s.data[0].latest_net)); });
-dash.draw('k-latest-date', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; put(el, (Math.abs(r.latest_net) < 0.5 ? 'No net flow on ' : r.latest_net >= 0 ? 'Net injection on ' : 'Net absorption on ') + LQ.day(LQ.parse(r.latest_date))); });
+dash.draw('k-latest-date', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return put(el, '—'); const r = s.data[0]; const x = (dash.params().show === 'both' ? dash.data('gsec_rows').data : []).filter((g) => g.date > r.latest_date), n = d3.sum(x, (g) => g.offered + g.maturity);
+put(el, (Math.abs(r.latest_net) < 0.5 ? 'No net flow on ' : r.latest_net >= 0 ? 'Net injection on ' : 'Net absorption on ') + LQ.day(LQ.parse(r.latest_date)) + (x.length ? `\nT-Bills/Bonds ${LQ.day(LQ.parse(x[0].date))}: ${LQ.sfmt(n)} (OMO release not out yet)` : '')); });
 LQ.sinceFmt = (iso) => { const d = LQ.parse(iso); return `${d.getUTCDate()} ${d3.utcFormat('%b')(d)}-${d3.utcFormat('%y')(d)}`; };
 dash.draw('cum-since', (el) => { const s = S(); if (s.status !== 'ok' || !s.data.length) return; el.textContent = 'Cumulative: Total since ' + LQ.sinceFmt(s.data[0].first_date); });
 dash.draw('k-cum', (el) => {
