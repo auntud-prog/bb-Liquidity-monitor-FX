@@ -1208,14 +1208,24 @@ return t.map((r) => { const before = ys.filter((y) => y.instrument === r.instrum
 return { instrument: r.instrument, tenor: r.tenor, latest: r.latest, latest_date: r.date, earlier: p ? p.yield : null, earlier_date: p ? p.date : null }; });
 },
 });
+dash.calc('gsec_rows', {
+title: 'T-Bill and T-Bond rows, period shown',
+description: 'Days shown, plus auctions settled after the latest OMO release (and maturities those days).',
+inputs: ['rows', 'daily', 'gsec_flows'],
+fn: (rows, daily, gsec) => {
+const keep = new Set(daily.map((d) => d.date)), last = daily.length ? daily[daily.length - 1].date : '9';
+const iss = gsec.filter((g) => g.kind === 'issue').map((g) => g.date).sort().pop() || '';
+const ex = d3.rollups(gsec.filter((g) => g.date > last && g.date <= iss), (v) => ({ date: v[0].date, instrument: v[0].instrument, family: v[0].family, offered: d3.sum(v, (g) => +g.offered), maturity: d3.sum(v, (g) => +g.maturity) }), (g) => g.date + g.instrument).map((e) => e[1]);
+return rows.filter((r) => keep.has(r.date) && (r.family === 'T-Bills' || r.family === 'T-Bonds')).concat(ex);
+},
+});
 dash.calc('gsec_tenor', {
 title: 'Government bills and bonds by tenor, period shown',
-description: 'Per instrument: cash paid for new issues (sale value), T-Bill face value repaid at maturity, and net borrowing (issued minus repaid). Bond redemptions and coupons are not in the source and are not included.',
-inputs: ['rows', 'daily'],
-fn: (rows, daily) => {
-const keep = new Set(daily.map((d) => d.date));
+description: 'Per instrument: sale value of new issues, face value repaid at maturity, and net borrowing. Coupons not included.',
+inputs: ['gsec_rows'],
+fn: (rows) => {
 const fams = LQ.gfams();
-const g = rows.filter((r) => keep.has(r.date) && fams.has(r.family));
+const g = rows.filter((r) => fams.has(r.family));
 const order = (n) => { const m = n.match(/(\d+)-(Day|Year)/); return m ? (m[2] === 'Day' ? +m[1] : +m[1] * 365) : 9e9; };
 return d3.rollups(g, (v) => ({ issued: d3.sum(v, (r) => -r.offered), matured: d3.sum(v, (r) => r.maturity) }), (r) => r.instrument)
 .map(([instrument, x]) => ({ instrument, issued: Math.round(x.issued * 100) / 100, matured: Math.round(x.matured * 100) / 100, net_borrowing: Math.round((x.issued - x.matured) * 100) / 100 }))
@@ -1225,11 +1235,11 @@ return d3.rollups(g, (v) => ({ issued: d3.sum(v, (r) => -r.offered), matured: d3
 dash.calc('gsec_daily', {
 title: 'Government bills and bonds per day, period shown',
 description: 'Per auction or maturity day, for the securities picked (T-Bills, T-Bonds or both): auction amount (sale value paid), maturity amount (T-Bill face value repaid) and net borrowing (auction minus maturity).',
-inputs: ['rows', 'daily'],
-fn: (rows, daily) => {
-const keep = new Set(daily.map((d) => d.date)); const fams = LQ.gfams();
+inputs: ['gsec_rows'],
+fn: (rows) => {
+const fams = LQ.gfams();
 const r2 = (v) => Math.round(v * 100) / 100;
-return d3.rollups(rows.filter((r) => keep.has(r.date) && fams.has(r.family)), (v) => ({ auction: d3.sum(v, (r) => -r.offered), maturity: d3.sum(v, (r) => r.maturity), items: v.map((r) => ({ instrument: r.instrument, auction: -r.offered, maturity: r.maturity })).sort((a, b) => LQ.tenorDays(a.instrument) - LQ.tenorDays(b.instrument)), detail: v.map((r) => r.instrument + ': ' + [-r.offered ? 'auction ' + LQ.fmt2(-r.offered) : '', r.maturity ? 'maturity ' + LQ.fmt2(r.maturity) : ''].filter(Boolean).join(', ')) }), (r) => r.date)
+return d3.rollups(rows.filter((r) => fams.has(r.family)), (v) => ({ auction: d3.sum(v, (r) => -r.offered), maturity: d3.sum(v, (r) => r.maturity), items: v.map((r) => ({ instrument: r.instrument, auction: -r.offered, maturity: r.maturity })).sort((a, b) => LQ.tenorDays(a.instrument) - LQ.tenorDays(b.instrument)), detail: v.map((r) => r.instrument + ': ' + [-r.offered ? 'auction ' + LQ.fmt2(-r.offered) : '', r.maturity ? 'maturity ' + LQ.fmt2(r.maturity) : ''].filter(Boolean).join(', ')) }), (r) => r.date)
 .map(([date, x]) => ({ date, auction: r2(x.auction), maturity: r2(x.maturity), net_borrowing: r2(x.auction - x.maturity), detail: x.detail, items: x.items }))
 .filter((d) => d.auction || d.maturity).sort((a, b) => (a.date < b.date ? -1 : 1));
 },
@@ -2390,7 +2400,7 @@ return sw.filter((r) => r.date >= lo && r.date <= hi && FXN(r.amount_musd) !== n
 });
 dash.calc('fx_summary', {
 title: 'FX Market headline figures',
-description: 'Fixed windows, not tied to any filter: interbank weighted average rate (average of the last 7 days, latest day and change over the 7 days) and spot volume over the last 7 days; BB auction purchases and sales over the last 30 days; latest weekly gross and BPM6 reserves and their change since the weekly figure nearest to 30 days earlier (BB Weekly Selected Economic Indicators); remittances over the last 30 days from BB weekly figures (Last Update report), falling back to the latest month.',
+description: 'Fixed windows: interbank rate and volume, last 7 days; auctions, reserves change and remittances, last 30 days.',
 inputs: ['fx_interbank', 'fx_auctions', 'fx_weekly_indicators', 'fx_remittances', 'fx_remit_detail'],
 fn: (interbank, auctions, weekly, remittances, detail) => {
 const all = FXsorted(interbank, 'date'); if (!all.length) return [];
