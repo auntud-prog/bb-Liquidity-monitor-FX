@@ -1165,7 +1165,7 @@ return rows;
 });
 dash.calc('yields', {
 title: 'Cut-off yield per instrument per auction day',
-description: 'From BB Treasury auction results: one row per auction date and instrument, with the cut-off yield (%) weighted by face value accepted when an instrument was auctioned more than once that day.',
+description: 'BB auction results, one row per date and instrument; yield weighted by amount accepted if auctioned twice that day.',
 inputs: ['gsec_flows'],
 fn: (gsec) => {
 const rows = gsec.filter((g) => g.kind === 'issue' && g.yield !== '' && g.yield !== null && g.yield !== undefined);
@@ -1176,7 +1176,7 @@ return d3.rollups(rows, (v) => { const f = d3.sum(v, (g) => Number(g.face)) || 1
 });
 dash.calc('yield_table', {
 title: 'Latest cut-off yield by instrument',
-description: 'For every T-Bill and T-Bond: latest auction yield and date, change against the previous auction in basis points, and the low, high and number of auctions since Sep 2025.',
+description: 'Per T-Bill and T-Bond: latest yield and date, bp change on the previous auction, and low, high and auction count since Sep 2025.',
 inputs: ['yields'],
 fn: (ys) => d3.rollups(ys, (v) => { const a = v[v.length - 1], b = v[v.length - 2]; return { family: a.family, tenor: a.tenor, latest: a.yield, date: a.date, change_bp: b ? Math.round((a.yield - b.yield) * 100) : null, low: d3.min(v, (r) => r.yield), high: d3.max(v, (r) => r.yield), auctions: v.length }; }, (r) => r.instrument)
 .map(([instrument, x]) => ({ instrument, ...x })).sort((a, b) => a.tenor - b.tenor),
@@ -1199,7 +1199,7 @@ fn: (ys, insts) => { const m = new Map(insts.filter((i) => i.shown).map((i) => [
 });
 dash.calc('yield_curve', {
 title: 'Yield curve, latest and three months earlier',
-description: 'For each instrument, shortest tenor first: the latest auction cut-off yield, and the latest yield on or before the date three months before the most recent auction.',
+description: 'Per instrument, shortest first: latest cut-off yield, and the yield three months before the latest auction.',
 inputs: ['yields', 'yield_table'],
 fn: (ys, t) => {
 const last = ys.length ? ys[ys.length - 1].date : '2000-01-01';
@@ -1524,7 +1524,7 @@ const x = d3.scaleUtc().domain(d3.extent(data, (d) => LQ.parse(d.date))).range([
 const y = d3.scaleLinear().domain(d3.extent(data, (d) => d.yield)).nice().range([H - m.b, m.t]);
 const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', 'Cut-off yield history by instrument');
 svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat((v) => v.toFixed(2) + '%')).call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
-svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(d3.utcFormat('%b %y')).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em');
+svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(x.ticks(Math.max(2, Math.floor(W / 90))).filter((t) => x(t) < W - 101).concat(x.domain()[1])).tickFormat((t) => d3.utcFormat(t - x.domain()[1] ? '%b %y' : '%-d %b %y')(t)).tickSize(0)).call((g) => g.select('.domain').remove()).selectAll('text').attr('dy', '1.2em').filter((t) => !(t - x.domain()[1])).attr('text-anchor', 'end');
 const groups = d3.groups(data, (d) => d.instrument);
 const gap = 62 * 864e5;
 for (const [, v] of groups) {
