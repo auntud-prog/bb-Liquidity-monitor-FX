@@ -1050,7 +1050,7 @@ parse: d3.utcParse('%Y-%m-%d'),
 // ---------- calcs ----------
 dash.calc('rows', {
 title: 'All instrument rows',
-description: 'OMO press-release rows (BB\u2019s overnight fine-tuning CB Repo shown as CB Repo Overnight) and T-Bill/T-Bond auction flows up to the latest OMO date: sale value paid at issue (minus) and T-Bill face value repaid at maturity (plus).',
+description: 'OMO rows and T-Bill/T-Bond flows to the latest OMO date.',
 inputs: ['omo_history', 'gsec_flows'],
 fn: (history, gsec) => {
 const num = (v) => (v === null || v === undefined || v === '' ? 0 : Number(v));
@@ -1608,7 +1608,8 @@ if (!s.data.length) { const tr = document.createElement('tr'); const td = docume
 });
 LQ.instNames = () => {
 const s = dash.data('rows');
-const names = s.status === 'ok' ? [...d3.rollup(s.data, (v) => d3.sum(v, (r) => Math.abs(r.offered) + Math.abs(r.maturity)), (r) => r.instrument)].sort((a, b) => b[1] - a[1]).map((d) => d[0]) : [];
+const sh = dash.params().show || 'omo';
+const names = s.status === 'ok' ? [...d3.rollup(s.data.filter((r) => sh === 'both' || (sh === 'gsec') === /^T-B/.test(r.family)), (v) => d3.sum(v, (r) => Math.abs(r.offered) + Math.abs(r.maturity)), (r) => r.instrument)].sort((a, b) => b[1] - a[1]).map((d) => d[0]) : [];
 if (names.length) names.push(LQ.CM_INST);
 return names;
 };
