@@ -154,7 +154,7 @@ html body,html body .lq,html body .lq *,html body .lq svg text{font-family:"IBM 
 <thead><tr><th data-field="auction_date">Next auction</th><th data-field="instrument">Instrument (next 4 weeks)</th><th data-field="amount">Auction amount</th><th data-field="maturing">Maturing</th></tr></thead>
 <tbody data-draw="gsecup"></tbody>
 </table>
-<p class="note" style="margin-top:8px">Auction dates and amounts from Bangladesh Bank's published auction calendar (Tk crore). Maturing is the face value of the same T-Bill falling due on the settlement day after that auction; T-Bond maturities are not in BB's auction data.</p>
+<p class="note" style="margin-top:8px">Auction dates and amounts from Bangladesh Bank's published auction calendar (Tk crore). Maturing is the face value of the same T-Bill falling due on the auction day or up to 4 days later; T-Bond maturities are not in BB's auction data.</p>
 </div>
 </section>
 <section class="card" id="history-table">
@@ -918,7 +918,7 @@ const endD = P(last || '2000-01-01'); endD.setUTCDate(endD.getUTCDate() + 28); c
 const fams = LQ.gfams();
 return cal.filter((c) => c.auction_date > last && c.auction_date <= e && fams.has(c.family)).map((c) => {
 let maturing = null;
-if (c.family === 'T-Bills') { const st = P(c.auction_date); st.setUTCDate(st.getUTCDate() + 1); const sd = F(st); const nx = P(c.auction_date); nx.setUTCDate(nx.getUTCDate() + 4); const nd = F(nx);
+if (c.family === 'T-Bills') { const sd = c.auction_date; const nx = P(c.auction_date); nx.setUTCDate(nx.getUTCDate() + 4); const nd = F(nx);
 maturing = Math.round(d3.sum(gsec.filter((g) => g.kind === 'maturity' && g.instrument === c.instrument && g.date >= sd && g.date <= nd), (g) => Number(g.maturity)) * 100) / 100; }
 return { key: c.auction_date + ' ' + c.instrument, auction_date: c.auction_date, instrument: c.instrument, family: c.family, amount: Number(c.amount), maturing, tenor: LQ.tenorDays(c.instrument) };
 }).sort((a, b) => (a.auction_date < b.auction_date ? -1 : a.auction_date > b.auction_date ? 1 : a.tenor - b.tenor));
